@@ -1,0 +1,27 @@
+{% extends "layouts/app.html" %}{% load ui %}
+{% block title %}Monitoring{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Complaint monitoring</h1><p>Staff workload, delayed and unresolved complaints. Targets: High {{ system.sla_high_hours }} h · Medium {{ system.sla_medium_hours }} h · Low {{ system.sla_low_hours }} h.</p></div></div>
+<div class="grid grid-3 mb-3">
+  <div class="card stat"><span class="stat-icon tone-red">{% icon 'alert-triangle' %}</span><div><div class="stat-label">Overdue</div><div class="stat-value">{{ overdue|length }}</div><div class="stat-note">open beyond the SLA target</div></div></div>
+  <div class="card stat"><span class="stat-icon tone-slate">{% icon 'inbox' %}</span><div><div class="stat-label">Unassigned</div><div class="stat-value">{{ unassigned|length }}</div></div></div>
+  <div class="card stat"><span class="stat-icon tone-amber">{% icon 'clock' %}</span><div><div class="stat-label">No update for 3+ days</div><div class="stat-value">{{ stale|length }}</div><div class="stat-note">open, within SLA</div></div></div>
+</div>
+<div class="card mb-3"><div class="card-head"><h2>Staff workload</h2></div><div class="table-wrap"><table class="table">
+  <thead><tr><th>Staff member</th><th>Department</th><th class="right">Open</th><th class="right">In progress</th><th class="right">High open</th><th class="right">Overdue</th><th class="right">Resolved</th><th>Status</th></tr></thead>
+  <tbody>{% for s in staff %}<tr>
+    <td><div class="row" style="gap:.6rem"><span class="avatar" style="width:30px;height:30px;font-size:.72rem;background:var(--brand-50);color:var(--brand-700)">{{ s.initials }}</span><div><div style="font-weight:600">{{ s.display_name }}</div><div class="xs muted">{{ s.staff_profile.designation }}</div></div></div></td>
+    <td class="small">{{ s.staff_profile.department.code }}</td>
+    <td class="right">{{ s.open }}</td><td class="right">{{ s.in_progress }}</td>
+    <td class="right">{% if s.high %}<b style="color:var(--high)">{{ s.high }}</b>{% else %}0{% endif %}</td>
+    <td class="right">{% if s.overdue %}<span class="badge plain b-rejected">{{ s.overdue }}</span>{% else %}0{% endif %}</td>
+    <td class="right">{{ s.resolved }}</td>
+    <td>{% if s.is_active %}<span class="badge b-on">Active</span>{% else %}<span class="badge b-off">Inactive</span>{% endif %}</td>
+  </tr>{% empty %}<tr><td colspan="8"><div class="empty">{% icon 'users' %}<h3>No staff in your departments</h3><p>The Super Admin creates staff accounts.</p></div></td></tr>{% endfor %}</tbody>
+</table></div></div>
+<div class="grid grid-2">
+  <div class="card"><div class="card-head"><h2>Overdue complaints</h2></div>{% include "partials/complaint_table.html" with rows=overdue ns="admin" show_staff=True empty_title="Nothing overdue" empty_text="All open complaints are within their target time." %}</div>
+  <div class="card"><div class="card-head"><h2>Waiting for assignment</h2></div>{% include "partials/complaint_table.html" with rows=unassigned ns="admin" empty_title="Everything is assigned" empty_text="" %}</div>
+</div>
+{% if stale %}<div class="card mt-3"><div class="card-head"><h2>No recent progress (3+ days)</h2></div>{% include "partials/complaint_table.html" with rows=stale ns="admin" show_staff=True %}</div>{% endif %}
+{% endblock %}

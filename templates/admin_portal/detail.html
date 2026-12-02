@@ -1,0 +1,72 @@
+{% extends "layouts/app.html" %}{% load ui %}
+{% block title %}{{ c.code }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="crumbs"><a href="{% url 'admin:list' %}">Complaints</a> / {{ c.code }}</div><h1>{{ c.title }}</h1>
+  <div class="row">{{ c.status|status_badge }} {{ c.priority|priority_badge }} <span class="chip mb-0">{{ c.category }}</span> <span class="chip mb-0">{{ c.department.name }}</span>{% if overdue %}<span class="badge b-rejected">Overdue</span>{% endif %}</div></div></div>
+<div class="grid grid-main">
+  <div>
+    <div class="card"><div class="card-head"><h2>Description</h2><span class="sub">Submitted {{ c.created_at|date:"d M Y, H:i" }} · {{ c.created_at|since }}</span></div><div class="card-body"><div class="description">{{ c.description }}</div></div></div>
+    {% include "partials/attachments.html" %}
+
+    <div class="card ai-box mt-2"><div class="card-head"><h2>{% icon 'cpu' 'icon-sm' %} AI complaint analysis</h2>
+      {% if c.reviewed_at %}<span class="badge b-resolved">Reviewed by {{ c.reviewed_by.display_name }}</span>{% else %}<span class="badge b-assigned">Awaiting review</span>{% endif %}</div>
+      <div class="card-body">
+      {% if ai %}
+        <div class="grid grid-2">
+          <div class="kpi"><div class="conf-ring" style="--v: {{ ai.category_confidence|pct_int }}"><span>{{ ai.category_confidence|pct }}</span></div><div><div class="lbl">Predicted category</div><div class="val">{{ ai.predicted_category }}</div>{% if c.category_overridden %}<div class="xs" style="color:var(--amber)">Corrected to {{ c.category }}</div>{% endif %}</div></div>
+          <div class="kpi"><div class="conf-ring" style="--v: {{ ai.priority_confidence|pct_int }}"><span>{{ ai.priority_confidence|pct }}</span></div><div><div class="lbl">Predicted priority</div><div class="val">{{ ai.predicted_priority|priority_badge }}</div>{% if c.priority_overridden %}<div class="xs" style="color:var(--amber)">Corrected to {{ c.get_priority_display }}</div>{% endif %}</div></div>
+        </div>
+        <div class="grid grid-2 mt-3">
+          <div><div class="label">Category probabilities</div>{% for k, v in ai.category_probabilities.items %}{% if forloop.counter <= 5 %}<div class="prob{% if forloop.first %} top{% endif %}"><span>{{ k }}</span><span class="bar"><span style="width:{{ v|pct_int }}%"></span></span><span class="right">{{ v|pct }}</span></div>{% endif %}{% endfor %}</div>
+          <div><div class="label">Priority probabilities</div>{% for k, v in ai.priority_probabilities.items %}<div class="prob{% if forloop.first %} top{% endif %}"><span>{{ k|title }}</span><span class="bar"><span style="width:{{ v|pct_int }}%"></span></span><span class="right">{{ v|pct }}</span></div>{% endfor %}
+            <div class="label mt-2">Words that drove the prediction</div>
+            <div>{% for t in ai.key_terms.category %}<span class="chip" title="category impact {{ t.impact }}">{{ t.term }}</span>{% endfor %}{% for t in ai.key_terms.priority %}<span class="chip" style="border-color:#fecaca" title="priority impact {{ t.impact }}">{{ t.term }}</span>{% endfor %}</div>
+            <div class="xs muted">Grey: category signals · red border: priority signals</div>
+          </div>
+        </div>
+        <p class="xs muted mt-2 mb-0">Model {{ ai.model_version }}. Predictions come from models trained on a synthetic sample dataset; please verify them.</p>
+      {% else %}<div class="alert alert-warning mb-0">{% icon 'alert-triangle' %}<div>AI analysis was unavailable when this complaint was submitted. Please set the category and priority manually.</div></div>{% endif %}
+      <form method="post" class="mt-3" novalidate style="border-top:1px solid #ccfbf1;padding-top:1rem">{% csrf_token %}<input type="hidden" name="action" value="review">
+        <div class="form-grid">{% include "partials/field.html" with field=review_form.category %}{% include "partials/field.html" with field=review_form.priority %}<div class="full">{% include "partials/field.html" with field=review_form.reason %}</div></div>
+        <button class="btn btn-primary" type="submit">{% icon 'check' 'icon-sm' %} {% if c.reviewed_at %}Update classification{% else %}Confirm / correct prediction{% endif %}</button>
+      </form>
+    </div></div>
+
+    <div class="card mt-2"><div class="card-head"><h2>Timeline</h2></div><div class="card-body">{% include "partials/timeline.html" %}</div></div>
+  </div>
+
+  <div class="stack">
+    <div class="card"><div class="card-head"><h3>{% icon 'users' 'icon-sm' %} Assignment</h3></div><div class="card-body">
+      {% if c.assigned_to %}<div class="row mb-2"><span class="avatar">{{ c.assigned_to.initials }}</span><div><div style="font-weight:600">{{ c.assigned_to.display_name }}</div><div class="small muted">{{ c.assigned_to.staff_profile.designation|default:"Staff" }}</div></div></div>{% endif %}
+      {% if c.is_open %}
+        <form method="post" novalidate>{% csrf_token %}<input type="hidden" name="action" value="assign">
+          {% include "partials/form_errors.html" with form=assign_form %}
+          {% include "partials/field.html" with field=assign_form.staff %}
+          {% include "partials/field.html" with field=assign_form.note %}
+          {% if assign_form.fields.staff.queryset.exists %}<button class="btn btn-primary btn-block" type="submit">{% icon 'user' 'icon-sm' %} {% if c.assigned_to %}Reassign{% else %}Assign{% endif %}</button>
+          {% else %}<div class="callout">No active staff in {{ c.department.name }}. Ask the Super Admin to add staff to this department.</div>{% endif %}
+        </form>
+      {% else %}
+        <p class="small muted">This complaint is {{ c.get_status_display|lower }}.</p>
+        <form method="post" novalidate data-confirm="The complaint will become active again and the student and staff will be notified." data-confirm-title="Reopen complaint?" data-confirm-button="Reopen">{% csrf_token %}<input type="hidden" name="action" value="reopen">
+          {% include "partials/field.html" with field=reopen_form.reason %}
+          <button class="btn btn-warning btn-block" type="submit">{% icon 'refresh' 'icon-sm' %} Reopen complaint</button>
+        </form>
+      {% endif %}
+      {% if assignments %}<div class="label mt-2">Assignment history</div><ul class="small" style="padding-left:1rem;margin:0">{% for a in assignments %}<li>{{ a.staff.display_name }} <span class="muted">by {{ a.assigned_by.display_name|default:"—" }}, {{ a.assigned_at|date:"d M, H:i" }}</span>{% if a.is_active %} <span class="badge plain b-resolved">current</span>{% endif %}</li>{% endfor %}</ul>{% endif %}
+    </div></div>
+    <div class="card"><div class="card-head"><h3>Details</h3></div><div class="card-body"><dl class="dl">
+      <dt>Complaint ID</dt><dd class="mono">{{ c.code }}</dd>
+      <dt>Department</dt><dd>{{ c.department.name }}</dd>
+      <dt>Target by</dt><dd>{{ deadline|date:"d M Y, H:i" }}</dd>
+      {% if c.resolved_at %}<dt>Resolved</dt><dd>{{ c.resolved_at|date:"d M Y, H:i" }} ({{ c.resolution_hours|hours_human }})</dd>{% endif %}
+    </dl></div></div>
+    <div class="card"><div class="card-head"><h3>Student</h3></div><div class="card-body"><dl class="dl">
+      <dt>Name</dt><dd>{{ c.student.display_name }}</dd>
+      <dt>Email</dt><dd>{{ c.student.email }}</dd>
+      <dt>Phone</dt><dd>{{ c.student.phone|default:"—" }}</dd>
+      {% if student_profile %}<dt>Enrollment</dt><dd>{{ student_profile.enrollment_no|default:"—" }}</dd><dt>Year</dt><dd>{{ student_profile.get_year_of_study_display|default:"—" }}</dd>{% endif %}
+    </dl></div></div>
+  </div>
+</div>
+{% endblock %}

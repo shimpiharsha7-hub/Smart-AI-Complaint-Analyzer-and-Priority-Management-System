@@ -1,0 +1,68 @@
+{% extends "layouts/app.html" %}{% load ui %}
+{% block title %}AI model{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{% if can_retrain %}AI model management{% else %}AI complaint analyzer{% endif %}</h1><p>NLP pipeline: preprocessing → TF-IDF (word 1-2 grams + character 3-5 grams) → classifier. Model {{ metrics.version }}, trained {{ trained|date:"d M Y, H:i" }}.</p></div>
+  {% if can_retrain %}<form method="post" data-confirm="Models will be retrained on the bundled dataset plus {{ feedback_available }} HOD-reviewed complaint{{ feedback_available|pluralize }}. This takes up to a minute." data-confirm-title="Retrain AI models?" data-confirm-button="Retrain now">{% csrf_token %}<input type="hidden" name="action" value="retrain"><button class="btn btn-primary" type="submit">{% icon 'refresh' 'icon-sm' %} Retrain models</button></form>{% endif %}
+</div>
+<div class="callout mb-3"><b>About these numbers:</b> the models are trained on a <b>synthetic sample dataset</b> ({{ metrics.dataset.rows }} rows, {{ metrics.dataset.distinct_issues }} distinct issues) written for this project, not on real institutional complaints. {{ metrics.protocol }} Metrics below are measured on {{ metrics.category.test_rows }} held-out rows describing {{ metrics.dataset.held_out_issues|length }} issues the model never saw during training.</div>
+
+{% if not can_retrain %}
+<div class="card mb-3 ai-box"><div class="card-head"><h2>{% icon 'zap' 'icon-sm' %} Try the analyzer</h2><span class="sub">Nothing is saved</span></div><div class="card-body">
+  <form method="post" novalidate>{% csrf_token %}
+    <div class="form-grid"><div class="full">{% include "partials/field.html" with field=form.title %}</div><div class="full">{% include "partials/field.html" with field=form.description %}</div></div>
+    <button class="btn btn-primary" type="submit">{% icon 'cpu' 'icon-sm' %} Analyze text</button>
+  </form>
+  {% if result %}<div class="grid grid-2 mt-3" style="border-top:1px solid #ccfbf1;padding-top:1rem">
+    <div><div class="kpi mb-2"><div class="conf-ring" style="--v: {{ result.category_confidence|pct_int }}"><span>{{ result.category_confidence|pct }}</span></div><div><div class="lbl">Category</div><div class="val">{{ result.category }}</div></div></div>
+      {% for k, v in result.category_probabilities.items %}{% if forloop.counter <= 4 %}<div class="prob{% if forloop.first %} top{% endif %}"><span>{{ k }}</span><span class="bar"><span style="width:{{ v|pct_int }}%"></span></span><span class="right">{{ v|pct }}</span></div>{% endif %}{% endfor %}
+      <div class="mt-1">{% for t in result.category_terms %}<span class="chip">{{ t.term }}</span>{% endfor %}</div></div>
+    <div><div class="kpi mb-2"><div class="conf-ring" style="--v: {{ result.priority_confidence|pct_int }}"><span>{{ result.priority_confidence|pct }}</span></div><div><div class="lbl">Priority</div><div class="val">{{ result.priority|priority_badge }}</div></div></div>
+      {% for k, v in result.priority_probabilities.items %}<div class="prob{% if forloop.first %} top{% endif %}"><span>{{ k|title }}</span><span class="bar"><span style="width:{{ v|pct_int }}%"></span></span><span class="right">{{ v|pct }}</span></div>{% endfor %}
+      <div class="mt-1">{% for t in result.priority_terms %}<span class="chip" style="border-color:#fecaca">{{ t.term }}</span>{% endfor %}</div></div>
+  </div>{% endif %}
+</div></div>
+{% endif %}
+
+<div class="grid grid-2 mb-3">
+{% with m=metrics.category %}
+  <div class="card"><div class="card-head"><h2>Category model</h2><span class="badge plain b-ai">{{ m.algorithm }}</span></div><div class="card-body">
+    <div class="grid grid-4 mb-2">
+      <div class="metric-tile"><div class="l">Accuracy</div><div class="v">{{ m.test.accuracy|pct:1 }}</div></div>
+      <div class="metric-tile"><div class="l">Precision</div><div class="v">{{ m.test.precision_macro|pct:1 }}</div></div>
+      <div class="metric-tile"><div class="l">Recall</div><div class="v">{{ m.test.recall_macro|pct:1 }}</div></div>
+      <div class="metric-tile"><div class="l">F1 (macro)</div><div class="v">{{ m.test.f1_macro|pct:1 }}</div></div>
+    </div>
+    <div class="label">Algorithm selection (5-fold grouped CV, macro-F1)</div>
+    {% for name, s in m.cv_selection.items %}<div class="prob{% if name == m.algorithm %} top{% endif %}" style="grid-template-columns:170px 1fr 112px"><span>{{ name }}</span><span class="bar"><span style="width:{{ s.f1_macro_mean|pct_int }}%"></span></span><span class="right">{{ s.f1_macro_mean|pct:1 }} ± {{ s.f1_macro_std|pct:1 }}</span></div>{% empty %}<p class="small muted">Quick retrain: algorithm reused from the previous full training.</p>{% endfor %}
+    <p class="xs muted mt-1 mb-0">Train {{ m.train_rows }} · test {{ m.test_rows }} · final model fit on {{ m.final_rows }} rows ({{ m.feedback_rows }} from HOD reviews).</p>
+  </div></div>
+{% endwith %}
+{% with m=metrics.priority %}
+  <div class="card"><div class="card-head"><h2>Priority model</h2><span class="badge plain b-ai">{{ m.algorithm }}</span></div><div class="card-body">
+    <div class="grid grid-4 mb-2">
+      <div class="metric-tile"><div class="l">Accuracy</div><div class="v">{{ m.test.accuracy|pct:1 }}</div></div>
+      <div class="metric-tile"><div class="l">Precision</div><div class="v">{{ m.test.precision_macro|pct:1 }}</div></div>
+      <div class="metric-tile"><div class="l">Recall</div><div class="v">{{ m.test.recall_macro|pct:1 }}</div></div>
+      <div class="metric-tile"><div class="l">F1 (macro)</div><div class="v">{{ m.test.f1_macro|pct:1 }}</div></div>
+    </div>
+    <div class="label">Algorithm selection (5-fold grouped CV, macro-F1)</div>
+    {% for name, s in m.cv_selection.items %}<div class="prob{% if name == m.algorithm %} top{% endif %}" style="grid-template-columns:170px 1fr 112px"><span>{{ name }}</span><span class="bar"><span style="width:{{ s.f1_macro_mean|pct_int }}%"></span></span><span class="right">{{ s.f1_macro_mean|pct:1 }} ± {{ s.f1_macro_std|pct:1 }}</span></div>{% empty %}<p class="small muted">Quick retrain: algorithm reused from the previous full training.</p>{% endfor %}
+    <p class="xs muted mt-1 mb-0">Extra numeric features: safety, scale, academic-impact, urgency, duration and "minor" cue counts. Priority is harder: the model must judge severity of problems it has never seen.</p>
+  </div></div>
+{% endwith %}
+</div>
+
+<div class="stack">
+  <div class="card"><div class="card-head"><h2>Category confusion matrix</h2><span class="sub">rows = true, columns = predicted</span></div><div class="card-body table-wrap">
+    <table class="table cm"><thead><tr><th></th>{% for l in metrics.category.test.labels %}<th title="{{ l }}">{{ l|slice:":6" }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for label, row in cat_cm %}<tr><th class="rowh">{{ label }}</th>{% for v in row %}<td style="{{ v|heat:row }}">{{ v }}</td>{% endfor %}</tr>{% endfor %}</tbody></table>
+  </div></div>
+  <div class="card" style="max-width:760px"><div class="card-head"><h2>Priority confusion matrix</h2><span class="sub">rows = true, columns = predicted</span></div><div class="card-body table-wrap">
+    <table class="table cm"><thead><tr><th></th>{% for l in metrics.priority.test.labels %}<th>{{ l }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for label, row in pri_cm %}<tr><th class="rowh">{{ label }}</th>{% for v in row %}<td style="{{ v|heat:row }}">{{ v }}</td>{% endfor %}</tr>{% endfor %}</tbody></table>
+    <div class="label mt-2">Per-class scores</div>
+    <table class="table table-compact"><thead><tr><th>Class</th><th class="right">Precision</th><th class="right">Recall</th><th class="right">F1</th><th class="right">Support</th></tr></thead>
+    <tbody>{% for k, v in metrics.priority.test.per_class.items %}<tr><td>{{ k }}</td><td class="right">{{ v.precision|pct:1 }}</td><td class="right">{{ v.recall|pct:1 }}</td><td class="right">{{ v|get_item:"f1-score"|pct:1 }}</td><td class="right">{{ v.support|floatformat:0 }}</td></tr>{% endfor %}</tbody></table>
+  </div></div>
+</div>
+{% endblock %}

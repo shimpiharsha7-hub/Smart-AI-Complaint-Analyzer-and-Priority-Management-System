@@ -1,0 +1,10 @@
+{% extends "layouts/app.html" %}{% load ui %}
+{% block title %}Assigned complaints{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Assigned complaints</h1><p>Only complaints assigned to you are listed here.</p></div></div>
+<div class="card mb-2"><div class="card-body">{% include "partials/filters.html" %}</div></div>
+<div class="card">
+  {% include "partials/complaint_table.html" with rows=page ns="staff" show_student=True %}
+  {% include "partials/pagination.html" %}
+</div>
+{% endblock %}

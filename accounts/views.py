@@ -1,0 +1,142 @@
+from django.conf import settings
+from django.contrib import messages
+from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
+from django.contrib.auth.decorators import login_required
+from django.core.cache import cache
+from django.db import transaction
+from django.shortcuts import redirect, render
+from django.urls import reverse
+from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.http import require_POST
+
+from core.models import SystemSetting
+from core.services import audit, client_ip
+
+from .forms import LoginForm, ProfileForm, StudentExtraForm, StudentRegistrationForm, StyledPasswordChangeForm
+from .models import StudentProfile, User
+
+PORTALS = {
+    "student": ("STUDENT", "Student Login", "Submit and track your complaints."),
+    "staff": ("STAFF", "Staff Login", "Manage complaints assigned to you."),
+    "admin": ("ADMIN", "HOD Login", "Review, assign and monitor departmental complaints."),
+    "superadmin": ("SUPERADMIN", "Super Admin Login", "System-level administration."),
+}
+HOME = {"STUDENT": "student:dashboard", "STAFF": "staff:dashboard", "ADMIN": "admin:dashboard",
+        "SUPERADMIN": "superadmin:dashboard"}
+
+
+def home_url_for(user):
+    return reverse(HOME.get(user.role, "core:landing"))
+
+
+def _lock_key(request, username):
+    return f"login-fail:{(username or '').lower()}:{client_ip(request)}"
+
+
+def login_view(request):
+    portal = request.GET.get("portal") or request.POST.get("portal") or "student"
+    if portal not in PORTALS:
+        portal = "student"
+    role, title, subtitle = PORTALS[portal]
+    if request.user.is_authenticated:
+        return redirect(home_url_for(request.user))
+
+    form = LoginForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        ident = form.cleaned_data["username"].strip()
+        key = _lock_key(request, ident)
+        fails = cache.get(key, 0)
+        if fails >= settings.LOGIN_MAX_ATTEMPTS:
+            messages.error(request, "Too many failed attempts. Please wait 15 minutes and try again.")
+        else:
+            username = ident
+            if "@" in ident:
+                match = User.objects.filter(email__iexact=ident).first()
+                username = match.username if match else ident
+            user = authenticate(request, username=username, password=form.cleaned_data["password"])
+            if user is None:
+                cache.set(key, fails + 1, settings.LOGIN_LOCKOUT_SECONDS)
+                inactive = User.objects.filter(username__iexact=username, is_active=False).exists()
+                messages.error(request, "This account is deactivated. Contact the administrator." if inactive
+                               else "Invalid username or password.")
+                audit(request, "LOGIN_FAILED", f"Failed login for '{ident[:60]}' on {portal} portal",
+                      details={"portal": portal})
+            elif user.role != role:
+                messages.error(request, f"This is not a {User.Role(role).label} account. "
+                                        f"Please use the {User.Role(user.role).label} login.")
+            else:
+                cache.delete(key)
+                login(request, user)
+                audit(request, "LOGIN", f"{user.username} signed in", target=user)
+                nxt = request.GET.get("next") or request.POST.get("next")
+                if nxt and url_has_allowed_host_and_scheme(nxt, {request.get_host()}, request.is_secure()):
+                    return redirect(nxt)
+                return redirect(home_url_for(user))
+    return render(request, "accounts/login.html", {
+        "form": form, "portal": portal, "portal_title": title, "portal_subtitle": subtitle,
+        "portals": PORTALS, "next": request.GET.get("next", ""),
+    })
+
+
+def register_view(request):
+    if request.user.is_authenticated:
+        return redirect(home_url_for(request.user))
+    system = SystemSetting.load()
+    if not system.allow_student_registration:
+        return render(request, "accounts/register_closed.html")
+    form = StudentRegistrationForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        d = form.cleaned_data
+        with transaction.atomic():
+            user = User.objects.create_user(username=d["username"], email=d["email"], password=d["password1"],
+                                            full_name=d["full_name"], phone=d["phone"], role=User.Role.STUDENT)
+            StudentProfile.objects.create(user=user, enrollment_no=d.get("enrollment_no"),
+                                          department=d.get("department"))
+        audit(request, "STUDENT_REGISTERED", f"Student account {user.username} registered", target=user, actor=user)
+        messages.success(request, "Registration successful. Please sign in with your new account.")
+        return redirect(f"{reverse('login')}?portal=student")
+    return render(request, "accounts/register.html", {"form": form})
+
+
+@require_POST
+def logout_view(request):
+    if request.user.is_authenticated:
+        audit(request, "LOGOUT", f"{request.user.username} signed out", target=request.user)
+    logout(request)
+    messages.success(request, "You have been signed out securely.")
+    return redirect("core:landing")
+
+
+@login_required
+def profile_view(request):
+    user = request.user
+    form = ProfileForm(request.POST or None, instance=user, prefix="p")
+    extra = None
+    if user.is_student:
+        profile, _ = StudentProfile.objects.get_or_create(user=user)
+        extra = StudentExtraForm(request.POST or None, instance=profile, prefix="s")
+    if request.method == "POST":
+        if form.is_valid() and (extra is None or extra.is_valid()):
+            # username, email and role are not part of the forms, so they cannot be changed here
+            form.save()
+            if extra:
+                extra.save()
+            audit(request, "PROFILE_UPDATED", f"{user.username} updated their profile", target=user)
+            messages.success(request, "Profile updated.")
+            return redirect("accounts:profile")
+    return render(request, "accounts/profile.html", {"form": form, "extra": extra})
+
+
+@login_required
+def password_change_view(request):
+    form = StyledPasswordChangeForm(request.user, request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        user = form.save()
+        if user.must_change_password:
+            user.must_change_password = False
+            user.save(update_fields=["must_change_password"])
+        update_session_auth_hash(request, user)
+        audit(request, "PASSWORD_CHANGED", f"{user.username} changed their password", target=user)
+        messages.success(request, "Your password has been changed.")
+        return redirect(home_url_for(user))
+    return render(request, "accounts/password_change.html", {"form": form})

@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% load ui %}
+{% block body %}
+<header class="public-nav"><div class="inner">
+  <a href="{% url 'core:landing' %}" class="row" style="gap:.6rem;text-decoration:none"><span class="brand-mark">{% icon 'zap' %}</span><span><span class="brand-name" style="display:block">SmartComplaint</span><span class="brand-sub">{{ system.college_short_name }} · AI Priority System</span></span></a>
+  <nav>
+    <a class="hide-sm" href="{% url 'core:landing' %}#features">Features</a>
+    <a class="hide-sm" href="{% url 'core:landing' %}#how">How it works</a>
+    <a class="hide-sm" href="{% url 'core:landing' %}#portals">Portals</a>
+    {% if user.is_authenticated %}<a class="btn btn-primary btn-sm" href="{% url 'core:home_redirect' %}">Open dashboard</a>
+    {% else %}<a href="{% url 'login' %}">Sign in</a>{% if system.allow_student_registration %}<a class="btn btn-primary btn-sm" href="{% url 'accounts:register' %}" style="color:#fff">Register</a>{% endif %}{% endif %}
+  </nav>
+</div></header>
+{% block public_content %}{% endblock %}
+<footer class="footer"><div class="inner">
+  <div><strong style="color:#fff">{{ system.college_name }}</strong>{% if system.address %} · {{ system.address }}{% endif %}<br>AI Smart Complaint Analyzer &amp; Priority System</div>
+  <div>{% if system.support_email %}{% icon 'mail' 'icon-sm' %} {{ system.support_email }}{% endif %}{% if system.support_phone %} · {{ system.support_phone }}{% endif %}</div>
+</div></footer>
+{% endblock %}

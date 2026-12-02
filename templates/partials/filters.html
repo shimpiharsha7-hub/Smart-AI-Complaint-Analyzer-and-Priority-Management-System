@@ -1,0 +1,12 @@
+{% load ui %}
+<form method="get" class="filters" role="search">
+  <div class="field"><label class="label" for="id_q">Search</label>{{ form.q }}</div>
+  {% if form.status %}<div class="field"><label class="label" for="id_status">Status</label>{{ form.status }}</div>{% endif %}
+  {% if form.priority %}<div class="field"><label class="label" for="id_priority">Priority</label>{{ form.priority }}</div>{% endif %}
+  {% if form.category %}<div class="field"><label class="label" for="id_category">Category</label>{{ form.category }}</div>{% endif %}
+  {% if form.department %}<div class="field"><label class="label" for="id_department">Department</label>{{ form.department }}</div>{% endif %}
+  <div class="field"><label class="label" for="id_date_from">From</label>{{ form.date_from }}</div>
+  <div class="field"><label class="label" for="id_date_to">To</label>{{ form.date_to }}</div>
+  {% if view %}<input type="hidden" name="view" value="{{ view }}">{% endif %}
+  <div class="actions"><button class="btn btn-primary" type="submit">{% icon 'filter' 'icon-sm' %} Apply</button><a class="btn btn-secondary" href="{{ request.path }}">Reset</a></div>
+</form>

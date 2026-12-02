@@ -1,0 +1,13 @@
+{% if field.is_hidden %}{{ field }}{% else %}
+<div class="field{% if field.errors %} has-error{% endif %}{% if field.field.widget.input_type == 'checkbox' %} check-field{% endif %}">
+  {% if field.field.widget.input_type == 'checkbox' %}
+    <label for="{{ field.id_for_label }}">{{ field }} {{ field.label }}</label>
+  {% else %}
+    <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span class="req">*</span>{% endif %}</label>
+    {% if field.field.widget.input_type == 'file' %}
+      <div class="file-drop">{% load ui %}{% icon 'upload' %}<div><strong>Click to choose</strong> or drag a file here</div><div class="fname"></div>{{ field }}</div>
+    {% else %}{{ field }}{% endif %}
+  {% endif %}
+  {% if field.help_text %}<div class="help">{{ field.help_text }}</div>{% endif %}
+  {{ field.errors }}
+</div>{% endif %}

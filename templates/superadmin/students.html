@@ -1,0 +1,22 @@
+{% extends "layouts/app.html" %}{% load ui %}
+{% block title %}Students{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Students</h1><p>Students register themselves with an authorised college email domain.</p></div></div>
+<div class="card mb-2"><div class="card-body"><form method="get" class="filters">
+  <div class="field"><label class="label">Search</label><input class="input" name="q" value="{{ q }}" placeholder="Name, username, email or enrollment no."></div>
+  <div class="field"><label class="label">Status</label><select class="select" name="state"><option value="">All</option><option value="active"{% if state == 'active' %} selected{% endif %}>Active</option><option value="inactive"{% if state == 'inactive' %} selected{% endif %}>Inactive</option></select></div>
+  <div class="actions"><button class="btn btn-primary" type="submit">{% icon 'search' 'icon-sm' %} Search</button><a class="btn btn-secondary" href="{{ request.path }}">Reset</a></div>
+</form></div></div>
+<div class="card"><div class="table-wrap"><table class="table">
+  <thead><tr><th>Student</th><th>Enrollment</th><th>Department</th><th>Email</th><th class="right">Complaints</th><th>Registered</th><th>Status</th><th class="right">Action</th></tr></thead>
+  <tbody>{% for u in page %}<tr>
+    <td><div style="font-weight:600">{{ u.display_name }}</div><div class="code">{{ u.username }}</div></td>
+    <td class="mono small">{{ u.student_profile.enrollment_no|default:"—" }}</td>
+    <td class="small">{{ u.student_profile.department.code|default:"—" }}</td>
+    <td class="small">{{ u.email }}</td><td class="right">{{ u.n }}</td>
+    <td class="small">{{ u.date_joined|date:"d M Y" }}</td>
+    <td>{% if u.is_active %}<span class="badge b-on">Active</span>{% else %}<span class="badge b-off">Inactive</span>{% endif %}</td>
+    <td class="right"><form method="post" action="{% url 'superadmin:student_toggle' u.pk %}" data-confirm="{% if u.is_active %}{{ u.display_name }} will be signed out and cannot log in. Their complaints remain on record.{% else %}{{ u.display_name }} will be able to log in again.{% endif %}" data-confirm-title="{% if u.is_active %}Deactivate{% else %}Activate{% endif %} student?" data-confirm-button="{% if u.is_active %}Deactivate{% else %}Activate{% endif %}" data-confirm-style="{% if u.is_active %}btn-danger{% else %}btn-primary{% endif %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn btn-ghost btn-sm" type="submit">{% icon 'power' 'icon-sm' %} {% if u.is_active %}Deactivate{% else %}Activate{% endif %}</button></form></td>
+  </tr>{% empty %}<tr><td colspan="8"><div class="empty">{% icon 'users' %}<h3>No students found</h3><p>Students appear here after registering.</p></div></td></tr>{% endfor %}</tbody>
+</table></div>{% include "partials/pagination.html" %}</div>
+{% endblock %}

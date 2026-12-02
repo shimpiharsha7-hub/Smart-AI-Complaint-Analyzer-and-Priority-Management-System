@@ -1,0 +1,24 @@
+sequenceDiagram
+  actor S as Student
+  participant V as Django view
+  participant F as ComplaintForm
+  participant SV as services.submit_complaint
+  participant AI as AI predictor
+  participant DB as Neon PostgreSQL
+  actor A as Admin / HOD
+  actor T as Staff
+  S->>V: POST /student/complaints/new/
+  V->>F: validate title, description, department, file (magic bytes)
+  F-->>V: cleaned data
+  V->>SV: submit
+  SV->>AI: analyze(title, description)
+  AI-->>SV: category, priority, probabilities, key terms
+  SV->>DB: INSERT complaint, ai_prediction, attachment, timeline (one transaction)
+  SV->>DB: notifications for department admins (email if HIGH)
+  V-->>S: redirect to complaint detail
+  A->>V: confirm / correct prediction, assign staff of same department
+  V->>DB: UPDATE complaint, INSERT assignment + audit log
+  V-->>T: notification
+  T->>V: status IN_PROGRESS → RESOLVED with remarks
+  V->>DB: UPDATE status, resolved_at, INSERT timeline
+  V-->>S: notification "Resolved"

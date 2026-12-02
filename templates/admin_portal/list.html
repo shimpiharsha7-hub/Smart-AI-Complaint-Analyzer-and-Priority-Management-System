@@ -1,0 +1,15 @@
+{% extends "layouts/app.html" %}{% load ui %}
+{% block title %}Complaints{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{% if view == 'overdue' %}Overdue complaints{% elif view == 'unreviewed' %}AI predictions awaiting review{% else %}Complaints{% endif %}</h1><p>Complaints of your departments. Open one to review the AI analysis and assign staff.</p></div>
+  <div class="row">
+    <a class="btn btn-secondary" href="?{% qs_replace sort='priority' %}">{% icon 'alert-triangle' 'icon-sm' %} Sort by urgency</a>
+    <a class="btn btn-secondary" href="?{% qs_replace export='xlsx' %}">{% icon 'download' 'icon-sm' %} Excel</a>
+    <a class="btn btn-secondary" href="?{% qs_replace export='pdf' %}">{% icon 'download' 'icon-sm' %} PDF</a>
+  </div></div>
+<div class="card mb-2"><div class="card-body">{% include "partials/filters.html" %}</div></div>
+<div class="card">
+  {% include "partials/complaint_table.html" with rows=page ns="admin" show_dept=True show_staff=True show_ai=True %}
+  {% include "partials/pagination.html" %}
+</div>
+{% endblock %}

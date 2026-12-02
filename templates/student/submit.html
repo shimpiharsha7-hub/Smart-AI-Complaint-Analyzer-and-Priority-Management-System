@@ -1,0 +1,31 @@
+{% extends "layouts/app.html" %}{% load ui %}
+{% block title %}Submit complaint{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="crumbs"><a href="{% url 'student:dashboard' %}">Dashboard</a> / New complaint</div><h1>Submit a complaint</h1><p>Describe the problem clearly. Our AI will categorise it and estimate its priority automatically.</p></div></div>
+<div class="grid grid-main">
+  <div class="card"><div class="card-body">
+    <form method="post" enctype="multipart/form-data" novalidate>{% csrf_token %}
+      {% include "partials/form_errors.html" %}
+      {% include "partials/field.html" with field=form.title %}
+      {% include "partials/field.html" with field=form.department %}
+      {% include "partials/field.html" with field=form.description %}
+      {% include "partials/field.html" with field=form.attachment %}
+      <div class="row-between mt-2"><span class="small muted">{% icon 'cpu' 'icon-sm' %} Analysis runs instantly after you submit.</span>
+        <button class="btn btn-primary btn-lg" type="submit">{% icon 'send' 'icon-sm' %} Submit complaint</button></div>
+    </form>
+  </div></div>
+  <div class="stack">
+    <div class="card"><div class="card-body">
+      <h3>Tips for a faster resolution</h3>
+      <ul class="small" style="padding-left:1.1rem;margin:0;color:var(--ink-2)">
+        <li>Say <b>where</b> exactly (room, lab, block, bus route).</li>
+        <li>Say <b>since when</b> and <b>how many people</b> are affected.</li>
+        <li>Mention any <b>safety risk</b> (sparks, leaks, broken railings).</li>
+        <li>Mention academic impact (exams, practicals, lectures).</li>
+        <li>Attach a photo if it helps explain the problem.</li>
+      </ul>
+    </div></div>
+    <div class="callout callout-info">The AI's category and priority are reviewed by your department's HOD, who can correct them.</div>
+  </div>
+</div>
+{% endblock %}

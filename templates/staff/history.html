@@ -1,0 +1,14 @@
+{% extends "layouts/app.html" %}{% load ui %}
+{% block title %}Work history{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>My work history</h1><p>Every status change and work update you have recorded.</p></div></div>
+<div class="card"><div class="table-wrap"><table class="table">
+  <thead><tr><th>When</th><th>Complaint</th><th>Action</th><th>Remarks</th></tr></thead>
+  <tbody>{% for u in page %}<tr>
+    <td class="small nowrap">{{ u.created_at|date:"d M Y, H:i" }}</td>
+    <td class="title-cell">{% if u.complaint.assigned_to_id == user.id %}<a href="{% url 'staff:detail' u.complaint.code %}">{{ u.complaint.title|truncatechars:50 }}</a>{% else %}<span style="font-weight:600">{{ u.complaint.title|truncatechars:50 }}</span> <span class="badge plain b-neutral">reassigned</span>{% endif %}<div class="code">{{ u.complaint.code }}</div></td>
+    <td>{% if u.kind == 'STATUS' %}{{ u.new_status|status_badge }}{% else %}<span class="badge plain b-neutral">Work update</span>{% endif %}</td>
+    <td class="small">{{ u.message|truncatechars:120 }}</td>
+  </tr>{% empty %}<tr><td colspan="4"><div class="empty">{% icon 'clock' %}<h3>No activity yet</h3><p>Your updates on assigned complaints will be listed here.</p></div></td></tr>{% endfor %}</tbody>
+</table></div>{% include "partials/pagination.html" %}</div>
+{% endblock %}

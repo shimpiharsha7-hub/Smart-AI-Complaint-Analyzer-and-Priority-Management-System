@@ -1,0 +1,10 @@
+{% extends "layouts/app.html" %}{% load ui %}
+{% block title %}My complaints{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>My complaints</h1><p>Search, filter and open any complaint to see its timeline.</p></div><a class="btn btn-primary" href="{% url 'student:submit' %}">{% icon 'plus' 'icon-sm' %} New complaint</a></div>
+<div class="card mb-2"><div class="card-body">{% include "partials/filters.html" %}</div></div>
+<div class="card">
+  {% include "partials/complaint_table.html" with rows=page ns="student" show_dept=True %}
+  {% include "partials/pagination.html" %}
+</div>
+{% endblock %}

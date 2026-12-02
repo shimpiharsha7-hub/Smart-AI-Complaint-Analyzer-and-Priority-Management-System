@@ -1,0 +1,21 @@
+{% extends "layouts/app.html" %}{% load ui %}
+{% block title %}Staff dashboard{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Welcome, {{ user.display_name }}</h1><p>{{ user.staff_profile.designation|default:"Staff" }} · {{ user.staff_profile.department.name }}</p></div>
+  <a class="btn btn-primary" href="{% url 'staff:list' %}">{% icon 'inbox' 'icon-sm' %} All assigned complaints</a></div>
+<div class="grid grid-4 mb-3">
+  <a class="card stat" href="{% url 'staff:list' %}"><span class="stat-icon tone-brand">{% icon 'inbox' %}</span><div><div class="stat-label">Total assigned</div><div class="stat-value">{{ stats.total }}</div></div></a>
+  <a class="card stat" href="{% url 'staff:list' %}?status=ASSIGNED"><span class="stat-icon tone-violet">{% icon 'clock' %}</span><div><div class="stat-label">Pending (not started)</div><div class="stat-value">{{ stats.pending }}</div></div></a>
+  <a class="card stat" href="{% url 'staff:list' %}?status=IN_PROGRESS"><span class="stat-icon tone-info">{% icon 'activity' %}</span><div><div class="stat-label">In progress</div><div class="stat-value">{{ stats.in_progress }}</div></div></a>
+  <a class="card stat" href="{% url 'staff:list' %}?status=RESOLVED"><span class="stat-icon tone-green">{% icon 'check-circle' %}</span><div><div class="stat-label">Resolved</div><div class="stat-value">{{ stats.resolved }}</div></div></a>
+</div>
+{% if overdue_count %}<div class="alert alert-warning">{% icon 'alert-triangle' %}<div><b>{{ overdue_count }} complaint{{ overdue_count|pluralize }} past the target resolution time.</b> Please update or resolve {{ overdue_count|pluralize:"it,them" }}.</div></div>{% endif %}
+<div class="grid grid-2">
+  <div class="card"><div class="card-head"><h2>Work queue</h2><span class="sub">Open items, most urgent first</span></div>
+    {% include "partials/complaint_table.html" with rows=queue ns="staff" empty_title="Nothing in your queue" empty_text="New assignments will appear here." %}
+  </div>
+  <div class="card"><div class="card-head"><h2>Recently updated</h2><a class="btn btn-ghost btn-sm" href="{% url 'staff:history' %}">Work history {% icon 'arrow-right' 'icon-sm' %}</a></div>
+    {% include "partials/complaint_table.html" with rows=recent ns="staff" empty_title="No complaints assigned yet" empty_text="" %}
+  </div>
+</div>
+{% endblock %}

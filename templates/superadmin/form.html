@@ -1,0 +1,13 @@
+{% extends "layouts/app.html" %}{% load ui %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="crumbs"><a href="{% url back %}">Back to list</a></div><h1>{{ title }}</h1></div></div>
+<div class="card" style="max-width:820px"><div class="card-body">
+  {% if note %}<div class="callout callout-info mb-2">{{ note }}</div>{% endif %}
+  <form method="post" novalidate>{% csrf_token %}
+    {% include "partials/form_errors.html" %}
+    <div class="form-grid">{% for field in form %}<div class="{% if field.name == 'description' or field.name == 'departments' or field.name == 'full_name' %}full{% endif %}">{% include "partials/field.html" %}</div>{% endfor %}</div>
+    <div class="row"><button class="btn btn-primary" type="submit">{% icon 'check' 'icon-sm' %} Save</button><a class="btn btn-secondary" href="{% url back %}">Cancel</a></div>
+  </form>
+</div></div>
+{% endblock %}

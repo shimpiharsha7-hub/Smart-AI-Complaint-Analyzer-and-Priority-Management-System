@@ -1,0 +1,5 @@
+{% load ui %}{% if messages %}<div class="messages">{% for m in messages %}
+<div class="alert alert-{% if m.tags == 'error' %}error{% else %}{{ m.tags|default:'info' }}{% endif %}" role="status">
+  {% if m.tags == 'success' %}{% icon 'check-circle' %}{% elif m.tags == 'error' %}{% icon 'alert-circle' %}{% elif m.tags == 'warning' %}{% icon 'alert-triangle' %}{% else %}{% icon 'info' %}{% endif %}
+  <div>{{ m }}</div><button type="button" class="close" aria-label="Dismiss">{% icon 'x' 'icon-sm' %}</button>
+</div>{% endfor %}</div>{% endif %}

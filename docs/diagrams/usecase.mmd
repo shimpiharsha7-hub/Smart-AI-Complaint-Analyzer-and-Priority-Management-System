@@ -1,0 +1,7 @@
+flowchart LR
+  ST([Student]) --- U1(Register with college email) & U2(Submit complaint + attachment) & U3(Track status timeline) & U4(Manage profile / password)
+  SF([Staff]) --- U5(View assigned complaints) & U6(Update status / add work updates) & U7(View work history)
+  AD([Admin / HOD]) --- U8(Review & correct AI prediction) & U9(Assign / reassign staff) & U10(Monitor SLA & workload) & U11(Reports + PDF/Excel export) & U12(Try AI analyzer)
+  SA([Super Admin]) --- U13(Manage departments) & U14(Manage staff & admins / reset credentials) & U15(Manage students) & U16(Settings & email domains) & U17(Retrain AI / view metrics) & U18(Audit logs)
+  U2 -. includes .-> AI(AI category + priority prediction)
+  U17 -. uses .-> AI

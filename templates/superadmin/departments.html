@@ -1,0 +1,16 @@
+{% extends "layouts/app.html" %}{% load ui %}
+{% block title %}Departments{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Departments</h1><p>Complaints, staff and admins are organised by department.</p></div><a class="btn btn-primary" href="{% url 'superadmin:department_add' %}">{% icon 'plus' 'icon-sm' %} Add department</a></div>
+<div class="card mb-2"><div class="card-body"><form method="get" class="row"><input class="input" style="max-width:360px" name="q" value="{{ q }}" placeholder="Search name or code"><button class="btn btn-primary" type="submit">{% icon 'search' 'icon-sm' %} Search</button>{% if q %}<a class="btn btn-secondary" href="{{ request.path }}">Clear</a>{% endif %}</form></div></div>
+<div class="card"><div class="table-wrap"><table class="table">
+  <thead><tr><th>Department</th><th>Code</th><th class="right">HODs</th><th class="right">Staff</th><th class="right">Complaints</th><th>Status</th><th class="right">Actions</th></tr></thead>
+  <tbody>{% for d in departments %}<tr>
+    <td><div style="font-weight:600">{{ d.name }}</div><div class="xs muted">{{ d.description|truncatechars:80 }}</div></td>
+    <td class="mono">{{ d.code }}</td><td class="right">{{ d.n_admins }}</td><td class="right">{{ d.n_staff }}</td><td class="right">{{ d.n_complaints }}</td>
+    <td>{% if d.is_active %}<span class="badge b-on">Active</span>{% else %}<span class="badge b-off">Inactive</span>{% endif %}</td>
+    <td class="right nowrap"><a class="btn btn-secondary btn-sm" href="{% url 'superadmin:department_edit' d.pk %}">{% icon 'edit' 'icon-sm' %} Edit</a>
+      <form method="post" action="{% url 'superadmin:department_toggle' d.pk %}" style="display:inline" data-confirm="{% if d.is_active %}Students will no longer be able to choose {{ d.name }} for new complaints. Existing complaints are kept.{% else %}{{ d.name }} will be available again.{% endif %}" data-confirm-title="{% if d.is_active %}Deactivate{% else %}Activate{% endif %} department?" data-confirm-button="{% if d.is_active %}Deactivate{% else %}Activate{% endif %}" data-confirm-style="{% if d.is_active %}btn-danger{% else %}btn-primary{% endif %}">{% csrf_token %}<button class="btn btn-ghost btn-sm" type="submit">{% icon 'power' 'icon-sm' %} {% if d.is_active %}Deactivate{% else %}Activate{% endif %}</button></form></td>
+  </tr>{% empty %}<tr><td colspan="7"><div class="empty">{% icon 'layers' %}<h3>No departments yet</h3><p>Add your first department to start accepting complaints.</p></div></td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% endblock %}

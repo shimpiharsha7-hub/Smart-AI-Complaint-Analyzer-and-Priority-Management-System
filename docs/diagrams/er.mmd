@@ -1,0 +1,109 @@
+erDiagram
+  USER ||--o| STUDENT_PROFILE : has
+  USER ||--o| STAFF_PROFILE : has
+  USER ||--o| ADMIN_PROFILE : has
+  DEPARTMENT ||--o{ STAFF_PROFILE : employs
+  DEPARTMENT ||--o{ STUDENT_PROFILE : "enrols (optional)"
+  ADMIN_PROFILE }o--o{ DEPARTMENT : manages
+  USER ||--o{ COMPLAINT : "submits (student)"
+  DEPARTMENT ||--o{ COMPLAINT : receives
+  USER |o--o{ COMPLAINT : "currently assigned (staff)"
+  COMPLAINT ||--o| AI_PREDICTION : "analysed by"
+  COMPLAINT ||--o{ COMPLAINT_ATTACHMENT : has
+  COMPLAINT ||--o{ COMPLAINT_ASSIGNMENT : "assignment history"
+  COMPLAINT ||--o{ COMPLAINT_UPDATE : timeline
+  USER ||--o{ NOTIFICATION : receives
+  USER |o--o{ AUDIT_LOG : performs
+  USER {
+    bigint id PK
+    string username UK
+    string email UK
+    string full_name
+    string phone
+    string role "STUDENT|STAFF|ADMIN|SUPERADMIN"
+    string password "PBKDF2 hash"
+    bool is_active
+    bool must_change_password
+  }
+  DEPARTMENT {
+    bigint id PK
+    string code UK
+    string name UK
+    bool is_active
+  }
+  STUDENT_PROFILE { bigint id PK
+    bigint user_id FK
+    string enrollment_no UK
+    bigint department_id FK
+    int year_of_study }
+  STAFF_PROFILE { bigint id PK
+    bigint user_id FK
+    string employee_id UK
+    bigint department_id FK
+    string designation }
+  ADMIN_PROFILE { bigint id PK
+    bigint user_id FK
+    string employee_id UK
+    string designation }
+  COMPLAINT {
+    bigint id PK
+    string code UK "CMP-YYYY-NNNNN"
+    bigint student_id FK
+    bigint department_id FK
+    bigint assigned_to_id FK
+    string title
+    text description
+    string status
+    string category "final"
+    string priority "final"
+    bool category_overridden
+    bool priority_overridden
+    bigint reviewed_by_id FK
+    datetime created_at
+    datetime resolved_at
+  }
+  AI_PREDICTION {
+    bigint id PK
+    bigint complaint_id FK "unique"
+    string predicted_category
+    float category_confidence
+    string predicted_priority
+    float priority_confidence
+    json probabilities
+    json key_terms
+    string model_version
+  }
+  COMPLAINT_ATTACHMENT { bigint id PK
+    bigint complaint_id FK
+    string file_name
+    string content_type
+    int size
+    string sha256
+    binary data }
+  COMPLAINT_ASSIGNMENT { bigint id PK
+    bigint complaint_id FK
+    bigint staff_id FK
+    bigint assigned_by_id FK
+    bool is_active "max one active"
+    datetime assigned_at }
+  COMPLAINT_UPDATE { bigint id PK
+    bigint complaint_id FK
+    bigint author_id FK
+    string kind
+    string old_status
+    string new_status
+    text message
+    bool visible_to_student }
+  NOTIFICATION { bigint id PK
+    bigint recipient_id FK
+    string title
+    string level
+    bool is_read }
+  AUDIT_LOG { bigint id PK
+    bigint actor_id FK
+    string action
+    string target_type
+    string target_id
+    json details
+    string ip_address
+    datetime created_at }

@@ -1,0 +1,28 @@
+{% extends "layouts/app.html" %}{% load ui %}
+{% block title %}Super Admin{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>System overview</h1><p>{{ system.college_name }} · all departments</p></div>
+  <div class="row"><a class="btn btn-secondary" href="{% url 'superadmin:departments' %}">{% icon 'layers' 'icon-sm' %} Departments</a><a class="btn btn-primary" href="{% url 'superadmin:staff_add' %}">{% icon 'user-plus' 'icon-sm' %} Add staff</a></div></div>
+<div class="grid grid-4 mb-2">
+  <a class="card stat" href="{% url 'superadmin:students' %}"><span class="stat-icon tone-brand">{% icon 'users' %}</span><div><div class="stat-label">Students</div><div class="stat-value">{{ role_counts.STUDENT|default:0 }}</div></div></a>
+  <a class="card stat" href="{% url 'superadmin:staff' %}"><span class="stat-icon tone-info">{% icon 'briefcase' %}</span><div><div class="stat-label">Staff</div><div class="stat-value">{{ role_counts.STAFF|default:0 }}</div></div></a>
+  <a class="card stat" href="{% url 'superadmin:admins' %}"><span class="stat-icon tone-violet">{% icon 'shield' %}</span><div><div class="stat-label">HODs</div><div class="stat-value">{{ role_counts.ADMIN|default:0 }}</div></div></a>
+  <a class="card stat" href="{% url 'superadmin:departments' %}"><span class="stat-icon tone-amber">{% icon 'layers' %}</span><div><div class="stat-label">Departments</div><div class="stat-value">{{ dept_count }}</div><div class="stat-note">{{ active_dept_count }} active</div></div></a>
+</div>
+<div class="grid grid-4 mb-3">
+  <div class="card stat"><span class="stat-icon tone-slate">{% icon 'inbox' %}</span><div><div class="stat-label">Total complaints</div><div class="stat-value">{{ stats.total }}</div></div></div>
+  <div class="card stat"><span class="stat-icon tone-red">{% icon 'alert-triangle' %}</span><div><div class="stat-label">High priority open</div><div class="stat-value">{{ stats.high_open }}</div></div></div>
+  <div class="card stat"><span class="stat-icon tone-green">{% icon 'check-circle' %}</span><div><div class="stat-label">Resolution rate</div><div class="stat-value">{{ stats.resolution_rate }}%</div></div></div>
+  <a class="card stat" href="{% url 'superadmin:ai' %}"><span class="stat-icon tone-brand">{% icon 'cpu' %}</span><div><div class="stat-label">AI category F1 / priority F1</div><div class="stat-value" style="font-size:1.25rem">{{ metrics.category.test.f1_macro|pct }} / {{ metrics.priority.test.f1_macro|pct }}</div><div class="stat-note">held-out synthetic data</div></div></a>
+</div>
+<div class="grid grid-2 mb-3">
+  <div class="card"><div class="card-head"><h2>Complaints by department</h2></div><div class="card-body"><div class="chart" data-chart="bar" data-src="d-data"></div></div></div>
+  <div class="card"><div class="card-head"><h2>Complaint status</h2></div><div class="card-body"><div class="chart" data-chart="doughnut" data-palette="status" data-src="s-data"></div></div></div>
+  <div class="card"><div class="card-head"><h2>Monthly trend</h2></div><div class="card-body"><div class="chart" data-chart="line" data-src="t-data"></div></div></div>
+  <div class="card"><div class="card-head"><h2>Users by role</h2>{% if inactive_users %}<span class="sub">{{ inactive_users }} deactivated account{{ inactive_users|pluralize }}</span>{% endif %}</div><div class="card-body"><div class="chart" data-chart="hbar" data-palette="category" data-src="r-data"></div></div></div>
+</div>
+<div class="card"><div class="card-head"><h2>Recent system activity</h2><a class="btn btn-ghost btn-sm" href="{% url 'superadmin:audit' %}">Audit logs {% icon 'arrow-right' 'icon-sm' %}</a></div>
+  <div class="table-wrap"><table class="table table-compact"><tbody>{% for l in recent_logs %}<tr><td class="small nowrap muted">{{ l.created_at|date:"d M, H:i" }}</td><td><span class="badge plain b-neutral">{{ l.action }}</span></td><td class="small">{{ l.description }}</td><td class="small muted">{{ l.actor_username|default:"system" }}</td></tr>{% empty %}<tr><td class="muted">No activity yet.</td></tr>{% endfor %}</tbody></table></div></div>
+<p class="xs muted mt-2">Complaint assignment is performed by each department's HOD. The Super Admin manages people, departments and system settings.</p>
+{{ dept_chart|json_script:"d-data" }}{{ status_chart|json_script:"s-data" }}{{ trend_chart|json_script:"t-data" }}{{ role_chart|json_script:"r-data" }}
+{% endblock %}

@@ -1,0 +1,64 @@
+{% extends "layouts/public.html" %}{% load ui %}
+{% block title %}Welcome{% endblock %}
+{% block public_content %}
+<section class="hero"><div class="inner">
+  <div>
+    <span class="eyebrow">{% icon 'cpu' 'icon-sm' %} NLP + Machine Learning for campus complaints</span>
+    <h1>Every complaint heard.<br><em>The urgent ones first.</em></h1>
+    <p class="lead">Students report problems in a minute. Machine-learning models read each description, identify the category and predict how urgent it is, so departments can route work to the right staff and fix safety issues before anything else.</p>
+    <div class="row mt-3">
+      {% if user.is_authenticated %}<a class="btn btn-primary btn-lg" href="{% url 'core:home_redirect' %}">Go to my dashboard {% icon 'arrow-right' 'icon-sm' %}</a>
+      {% else %}<a class="btn btn-primary btn-lg" href="{% url 'login' %}?portal=student">Submit a complaint {% icon 'arrow-right' 'icon-sm' %}</a>
+      <a class="btn btn-secondary btn-lg" href="#portals">Staff &amp; HOD login</a>{% endif %}
+    </div>
+  </div>
+  <div class="hero-card" aria-label="Example of an AI analysis">
+    <div class="label-sm">Example analysis</div>
+    <div class="complaint">“There are sparks coming from the switch board in Lab 3 and a burning smell. Around 40 students use this lab every day.”</div>
+    <div class="out">
+      <div><small>Predicted category</small><strong>Electrical</strong></div>
+      <div><small>Predicted priority</small><strong style="color:#fca5a5">High</strong></div>
+      <div><small>Routed to</small><strong>Department HOD</strong></div>
+      <div><small>Then</small><strong>Assigned staff</strong></div>
+    </div>
+    <p class="xs mt-2 mb-0" style="color:#6fa39d">Illustration of the workflow. Live predictions, confidence scores and key terms are shown to HODs for every real complaint.</p>
+  </div>
+</div></section>
+
+<section class="section" id="portals">
+  <div class="section-title"><h2>Four portals, one shared database</h2><p>Each role signs in to its own workspace with permissions enforced on the server.</p></div>
+  <div class="grid grid-4">
+    <a class="card portal-card" href="{% url 'login' %}?portal=student"><span class="stat-icon tone-brand">{% icon 'user' %}</span><h3>Student</h3><p>Register with your college email, submit complaints with photos or documents, and follow every update on a timeline.</p><span class="row small" style="font-weight:600">Student login {% icon 'arrow-right' 'icon-sm' %}</span></a>
+    <a class="card portal-card" href="{% url 'login' %}?portal=staff"><span class="stat-icon tone-info">{% icon 'briefcase' %}</span><h3>Staff</h3><p>See only the complaints assigned to you, ordered by urgency. Post work updates and resolve or reject with remarks.</p><span class="row small" style="font-weight:600">Staff login {% icon 'arrow-right' 'icon-sm' %}</span></a>
+    <a class="card portal-card" href="{% url 'login' %}?portal=admin"><span class="stat-icon tone-violet">{% icon 'shield' %}</span><h3>HOD</h3><p>Review AI predictions, assign complaints to departmental staff, monitor deadlines and export reports.</p><span class="row small" style="font-weight:600">Admin login {% icon 'arrow-right' 'icon-sm' %}</span></a>
+    <a class="card portal-card" href="{% url 'login' %}?portal=superadmin"><span class="stat-icon tone-amber">{% icon 'settings' %}</span><h3>Super Admin</h3><p>Manage departments, staff, HODs, students, email domains, system settings, the AI model and audit logs.</p><span class="row small" style="font-weight:600">Super Admin login {% icon 'arrow-right' 'icon-sm' %}</span></a>
+  </div>
+</section>
+
+<div class="band" id="features"><section class="section">
+  <div class="section-title"><h2>Built for real complaint handling</h2><p>Everything a department needs to move from complaint to resolution, with an audit trail.</p></div>
+  <div class="grid grid-3">
+    <div class="card feature"><span class="stat-icon tone-brand">{% icon 'cpu' %}</span><h3>AI classification</h3><p>TF-IDF text features with trained classifiers predict one of {{ categories|length }} categories and a High / Medium / Low priority, with confidence scores and the key words behind each prediction.</p></div>
+    <div class="card feature"><span class="stat-icon tone-amber">{% icon 'shield' %}</span><h3>Human in the loop</h3><p>HODs confirm or correct each prediction. The original AI output is kept separately, and corrections become training data for the next model.</p></div>
+    <div class="card feature"><span class="stat-icon tone-violet">{% icon 'users' %}</span><h3>Department-safe assignment</h3><p>HODs assign only to staff of the complaint's department. Reassignment history and every status change are recorded.</p></div>
+    <div class="card feature"><span class="stat-icon tone-red">{% icon 'clock' %}</span><h3>SLA monitoring</h3><p>Each priority has a target resolution time. Overdue and stalled complaints are highlighted for HODs and staff.</p></div>
+    <div class="card feature"><span class="stat-icon tone-info">{% icon 'bar-chart' %}</span><h3>Reports &amp; analytics</h3><p>Department, category, priority, monthly and staff-performance reports, exportable to PDF and Excel.</p></div>
+    <div class="card feature"><span class="stat-icon tone-green">{% icon 'bell' %}</span><h3>Notifications</h3><p>In-app alerts for every status change and assignment, with email delivery when SMTP is configured.</p></div>
+  </div>
+</section></div>
+
+<section class="section" id="how">
+  <div class="section-title"><h2>How it works</h2><p>From submission to resolution in five steps.</p></div>
+  <div class="flow">
+    <div class="flow-step"><h3>Student submits</h3><p>Title, description, department and an optional photo or document.</p></div>
+    <div class="flow-step"><h3>AI analyses</h3><p>Text is cleaned, vectorised and classified into a category and priority.</p></div>
+    <div class="flow-step"><h3>HOD reviews</h3><p>The HOD confirms or corrects the prediction and assigns staff.</p></div>
+    <div class="flow-step"><h3>Staff resolves</h3><p>Staff post updates and close the complaint with remarks.</p></div>
+    <div class="flow-step"><h3>Everyone is informed</h3><p>Students follow the timeline; reports track performance.</p></div>
+  </div>
+  <div class="card mt-3"><div class="card-body row-between">
+    <div><h3 class="mb-0">Categories the AI recognises</h3><div class="mt-1">{% for c in categories %}<span class="chip">{{ c }}</span>{% endfor %}</div></div>
+    {% if not user.is_authenticated and system.allow_student_registration %}<a class="btn btn-primary" href="{% url 'accounts:register' %}">{% icon 'user-plus' 'icon-sm' %} Create student account</a>{% endif %}
+  </div></div>
+</section>
+{% endblock %}

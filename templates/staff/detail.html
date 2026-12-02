@@ -1,0 +1,39 @@
+{% extends "layouts/app.html" %}{% load ui %}
+{% block title %}{{ c.code }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="crumbs"><a href="{% url 'staff:list' %}">Assigned complaints</a> / {{ c.code }}</div><h1>{{ c.title }}</h1>
+  <div class="row">{{ c.status|status_badge }} {{ c.priority|priority_badge }} <span class="chip mb-0">{{ c.category }}</span>{% if overdue %}<span class="badge b-rejected">Overdue</span>{% endif %}</div></div></div>
+<div class="grid grid-main">
+  <div>
+    <div class="card"><div class="card-head"><h2>Description</h2><span class="sub">Submitted {{ c.created_at|date:"d M Y, H:i" }}</span></div><div class="card-body"><div class="description">{{ c.description }}</div></div></div>
+    {% include "partials/attachments.html" %}
+    {% if c.is_open %}
+    <div class="card mt-2"><div class="card-head"><h2>Update this complaint</h2></div><div class="card-body">
+      <form method="post" novalidate>{% csrf_token %}
+        {% include "partials/form_errors.html" %}
+        {% include "partials/field.html" with field=form.status %}
+        {% include "partials/field.html" with field=form.message %}
+        <button class="btn btn-primary" type="submit">{% icon 'send' 'icon-sm' %} Save update</button>
+      </form>
+    </div></div>
+    {% else %}<div class="alert alert-info mt-2">{% icon 'info' %}<div>This complaint is {{ c.get_status_display|lower }}. If more work is needed, the HOD can reopen it.</div></div>{% endif %}
+    <div class="card mt-2"><div class="card-head"><h2>History</h2></div><div class="card-body">{% include "partials/timeline.html" %}</div></div>
+  </div>
+  <div class="stack">
+    <div class="card"><div class="card-head"><h3>Assignment</h3></div><div class="card-body"><dl class="dl">
+      <dt>Complaint ID</dt><dd class="mono">{{ c.code }}</dd>
+      <dt>Department</dt><dd>{{ c.department.name }}</dd>
+      {% if assignment %}<dt>Assigned by</dt><dd>{{ assignment.assigned_by.display_name }}</dd><dt>Assigned on</dt><dd>{{ assignment.assigned_at|date:"d M Y, H:i" }}</dd>{% if assignment.note %}<dt>Instructions</dt><dd>{{ assignment.note }}</dd>{% endif %}{% endif %}
+      <dt>Target by</dt><dd>{{ deadline|date:"d M Y, H:i" }}{% if overdue %} <span class="badge plain b-rejected">late</span>{% endif %}</dd>
+    </dl></div></div>
+    <div class="card"><div class="card-head"><h3>Student</h3></div><div class="card-body"><dl class="dl">
+      <dt>Name</dt><dd>{{ c.student.display_name }}</dd>
+      <dt>Phone</dt><dd>{{ c.student.phone|default:"—" }}</dd>
+    </dl><p class="xs muted mt-1 mb-0">Contact details are shared only for resolving this complaint.</p></div></div>
+    {% if c.ai_prediction %}<div class="card ai-box"><div class="card-head"><h3>{% icon 'cpu' 'icon-sm' %} AI analysis</h3></div><div class="card-body"><dl class="dl">
+      <dt>Category</dt><dd>{{ c.ai_prediction.predicted_category }} ({{ c.ai_prediction.category_confidence|pct }})</dd>
+      <dt>Priority</dt><dd>{{ c.ai_prediction.predicted_priority|priority_badge }} ({{ c.ai_prediction.priority_confidence|pct }})</dd>
+      <dt>Reviewed</dt><dd>{% if c.reviewed_at %}Yes, by {{ c.reviewed_by.display_name }}{% else %}Not yet{% endif %}</dd></dl></div></div>{% endif %}
+  </div>
+</div>
+{% endblock %}

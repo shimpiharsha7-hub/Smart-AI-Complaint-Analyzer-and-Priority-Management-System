@@ -1,0 +1,40 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}{{ portal_title }}{% endblock %}
+{% block body %}
+<div class="auth-wrap">
+  <aside class="auth-side">
+    <a href="{% url 'core:landing' %}" class="row" style="gap:.6rem;text-decoration:none"><span class="brand-mark">{% icon 'zap' %}</span><span class="brand-name" style="color:#fff">SmartComplaint</span></a>
+    <h2>{{ system.college_name }}</h2>
+    <p style="color:#a9c6c2">AI Smart Complaint Analyzer &amp; Priority System</p>
+    <ul>
+      <li>{% icon 'check-circle' %} Complaints are classified and prioritised automatically</li>
+      <li>{% icon 'check-circle' %} Urgent safety issues reach the right department first</li>
+      <li>{% icon 'check-circle' %} Every update is tracked on a transparent timeline</li>
+    </ul>
+  </aside>
+  <main class="auth-main">
+    <div class="auth-card">
+      <a href="{% url 'core:landing' %}" class="small muted">{% icon 'arrow-left' 'icon-sm' %} Back to home</a>
+      <h1 class="mt-2">{{ portal_title }}</h1>
+      <p class="muted">{{ portal_subtitle }}</p>
+      <nav class="portal-tabs" aria-label="Choose portal">
+        {% for key, p in portals.items %}<a href="?portal={{ key }}" class="{% if key == portal %}active{% endif %}">{% if key == 'superadmin' %}Super Admin{% elif key == 'admin' %}HOD{% else %}{{ key|title }}{% endif %}</a>{% endfor %}
+      </nav>
+      {% include "partials/messages.html" %}
+      <div class="card"><div class="card-body">
+        <form method="post" novalidate>{% csrf_token %}
+          <input type="hidden" name="portal" value="{{ portal }}"><input type="hidden" name="next" value="{{ next }}">
+          {% include "partials/form_errors.html" %}
+          <div class="field{% if form.username.errors %} has-error{% endif %}"><label for="id_username">Username or email</label>{{ form.username }}{{ form.username.errors }}</div>
+          <div class="field{% if form.password.errors %} has-error{% endif %}"><label for="id_password">Password</label>{{ form.password }}{{ form.password.errors }}</div>
+          <button class="btn btn-primary btn-block btn-lg" type="submit">{% icon 'lock' 'icon-sm' %} Sign in</button>
+        </form>
+      </div></div>
+      <p class="small muted mt-2 center">
+        {% if portal == 'student' %}{% if system.allow_student_registration %}New student? <a href="{% url 'accounts:register' %}">Create an account</a> with your college email.{% endif %}
+        {% else %}Accounts for this portal are created by the Super Admin. Self-registration is not available.{% endif %}
+      </p>
+    </div>
+  </main>
+</div>
+{% endblock %}

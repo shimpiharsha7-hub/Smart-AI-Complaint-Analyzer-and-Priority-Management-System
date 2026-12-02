@@ -1,0 +1,17 @@
+{% extends "layouts/app.html" %}{% load ui %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Hello, {{ user.display_name }}</h1><p>Track your complaints and report new issues.</p></div>
+  <a class="btn btn-primary" href="{% url 'student:submit' %}">{% icon 'plus' 'icon-sm' %} New complaint</a></div>
+<div class="grid grid-4 mb-3">
+  <a class="card stat" href="{% url 'student:list' %}"><span class="stat-icon tone-brand">{% icon 'inbox' %}</span><div><div class="stat-label">Total complaints</div><div class="stat-value">{{ stats.total }}</div></div></a>
+  <a class="card stat" href="{% url 'student:list' %}?status=PENDING"><span class="stat-icon tone-slate">{% icon 'clock' %}</span><div><div class="stat-label">Pending</div><div class="stat-value">{{ stats.pending }}</div><div class="stat-note">Awaiting action</div></div></a>
+  <a class="card stat" href="{% url 'student:list' %}?status=IN_PROGRESS"><span class="stat-icon tone-info">{% icon 'activity' %}</span><div><div class="stat-label">In progress</div><div class="stat-value">{{ stats.in_progress }}</div></div></a>
+  <a class="card stat" href="{% url 'student:list' %}?status=RESOLVED"><span class="stat-icon tone-green">{% icon 'check-circle' %}</span><div><div class="stat-label">Resolved</div><div class="stat-value">{{ stats.resolved }}</div><div class="stat-note">{{ stats.resolution_rate }}% of all</div></div></a>
+</div>
+<div class="card">
+  <div class="card-head"><h2>Recent complaints</h2><a class="btn btn-ghost btn-sm" href="{% url 'student:list' %}">View all {% icon 'arrow-right' 'icon-sm' %}</a></div>
+  {% include "partials/complaint_table.html" with rows=recent ns="student" show_dept=True empty_title="You haven't submitted any complaints yet" empty_text="When something on campus needs fixing, report it here." %}
+  {% if not recent %}<div class="card-foot center"><a class="btn btn-primary" href="{% url 'student:submit' %}">{% icon 'plus' 'icon-sm' %} Submit your first complaint</a></div>{% endif %}
+</div>
+{% endblock %}

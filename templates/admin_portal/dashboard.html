@@ -1,0 +1,34 @@
+{% extends "layouts/app.html" %}{% load ui %}
+{% block title %}HOD dashboard{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Department overview</h1><p>{% for d in departments %}{{ d.name }}{% if not forloop.last %} · {% endif %}{% empty %}No departments assigned to your account yet. Ask the Super Admin to assign one.{% endfor %}</p></div>
+  <div class="row"><a class="btn btn-secondary" href="{% url 'admin:reports' %}">{% icon 'bar-chart' 'icon-sm' %} Reports</a><a class="btn btn-primary" href="{% url 'admin:list' %}?status=PENDING">{% icon 'inbox' 'icon-sm' %} Unassigned ({{ stats.unassigned }})</a></div></div>
+<div class="grid grid-4 mb-2">
+  <a class="card stat" href="{% url 'admin:list' %}"><span class="stat-icon tone-brand">{% icon 'inbox' %}</span><div><div class="stat-label">Total complaints</div><div class="stat-value">{{ stats.total }}</div></div></a>
+  <a class="card stat" href="{% url 'admin:list' %}?status=PENDING"><span class="stat-icon tone-slate">{% icon 'clock' %}</span><div><div class="stat-label">Pending</div><div class="stat-value">{{ stats.pending }}</div><div class="stat-note">{{ stats.unassigned }} unassigned</div></div></a>
+  <a class="card stat" href="{% url 'admin:list' %}?status=IN_PROGRESS"><span class="stat-icon tone-info">{% icon 'activity' %}</span><div><div class="stat-label">In progress</div><div class="stat-value">{{ stats.in_progress }}</div></div></a>
+  <a class="card stat" href="{% url 'admin:list' %}?status=RESOLVED"><span class="stat-icon tone-green">{% icon 'check-circle' %}</span><div><div class="stat-label">Resolved</div><div class="stat-value">{{ stats.resolved }}</div><div class="stat-note">{{ stats.resolution_rate }}% resolution rate</div></div></a>
+</div>
+<div class="grid grid-3 mb-3">
+  <a class="card stat" href="{% url 'admin:list' %}?priority=HIGH&sort=priority"><span class="stat-icon tone-red">{% icon 'alert-triangle' %}</span><div><div class="stat-label">High priority open</div><div class="stat-value" style="color:var(--high)">{{ stats.high_open }}</div></div></a>
+  <a class="card stat" href="{% url 'admin:list' %}?view=overdue"><span class="stat-icon tone-amber">{% icon 'clock' %}</span><div><div class="stat-label">Overdue (past SLA)</div><div class="stat-value">{{ overdue_count }}</div></div></a>
+  <a class="card stat" href="{% url 'admin:list' %}?view=unreviewed"><span class="stat-icon tone-violet">{% icon 'cpu' %}</span><div><div class="stat-label">AI predictions to review</div><div class="stat-value">{{ unreviewed }}</div><div class="stat-note">open complaints not yet confirmed</div></div></a>
+</div>
+<div class="card mb-3"><div class="card-head"><h2>{% icon 'alert-triangle' 'icon-sm' %} Urgent: open high-priority complaints</h2><a class="btn btn-ghost btn-sm" href="{% url 'admin:list' %}?priority=HIGH">View all</a></div>
+  {% include "partials/complaint_table.html" with rows=urgent ns="admin" show_staff=True show_dept=True show_ai=True empty_title="No urgent complaints" empty_text="All high-priority complaints are resolved." %}
+</div>
+<div class="grid grid-2 mb-3">
+  <div class="card"><div class="card-head"><h2>Status distribution</h2></div><div class="card-body"><div class="chart" data-chart="doughnut" data-palette="status" data-src="status-data"></div></div></div>
+  <div class="card"><div class="card-head"><h2>Complaints per month</h2><span class="sub">Last 6 months</span></div><div class="card-body"><div class="chart" data-chart="line" data-src="trend-data"></div></div></div>
+  <div class="card"><div class="card-head"><h2>By category</h2><span class="sub">Final (reviewed) categories</span></div><div class="card-body"><div class="chart" data-chart="hbar" data-src="cat-data"></div></div></div>
+  <div class="card"><div class="card-head"><h2>By priority</h2></div><div class="card-body"><div class="chart" data-chart="bar" data-palette="priority" data-src="pri-data"></div></div></div>
+</div>
+<div class="card mb-3"><div class="card-head"><h2>Latest complaints</h2><a class="btn btn-ghost btn-sm" href="{% url 'admin:list' %}">View all</a></div>
+  {% include "partials/complaint_table.html" with rows=recent ns="admin" show_ai=True show_staff=True show_dept=True empty_title="No complaints yet" empty_text="" %}
+</div>
+<div class="card"><div class="card-head"><h2>Department-wise statistics</h2></div><div class="table-wrap"><table class="table table-compact">
+  <thead><tr><th>Department</th><th class="right">Total</th><th class="right">Open</th><th class="right">Resolved</th><th class="right">High priority</th></tr></thead>
+  <tbody>{% for d in departments %}<tr><td>{{ d.name }} <span class="code">{{ d.code }}</span></td><td class="right">{{ d.total }}</td><td class="right">{{ d.open }}</td><td class="right">{{ d.resolved }}</td><td class="right">{{ d.high }}</td></tr>{% empty %}<tr><td colspan="5" class="muted">No departments.</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{{ status_chart|json_script:"status-data" }}{{ trend_chart|json_script:"trend-data" }}{{ category_chart|json_script:"cat-data" }}{{ priority_chart|json_script:"pri-data" }}
+{% endblock %}

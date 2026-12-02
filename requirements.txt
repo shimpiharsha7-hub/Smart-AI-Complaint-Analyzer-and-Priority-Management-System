@@ -1,0 +1,14 @@
+# Web framework & server
+Django>=6.1,<6.2
+gunicorn>=23.0
+whitenoise>=6.7
+psycopg[binary]>=3.2
+# Machine learning
+scikit-learn>=1.5,<2.0
+numpy>=2.0
+scipy>=1.13
+joblib>=1.4
+# Reports, uploads
+reportlab>=4.2
+openpyxl>=3.1
+Pillow>=10.4

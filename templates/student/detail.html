@@ -1,0 +1,37 @@
+{% extends "layouts/app.html" %}{% load ui %}
+{% block title %}{{ c.code }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="crumbs"><a href="{% url 'student:list' %}">My complaints</a> / {{ c.code }}</div><h1>{{ c.title }}</h1>
+  <div class="row">{{ c.status|status_badge }} {{ c.priority|priority_badge }} <span class="chip mb-0">{{ c.category }}</span> <span class="small muted">Submitted {{ c.created_at|date:"d M Y, H:i" }}</span></div></div></div>
+<div class="card mb-2"><div class="card-body">
+  <div class="steps">{% for label, done in steps %}<div class="step{% if done %} done{% endif %}{% if label == 'Rejected' %} bad{% endif %}"><span class="bubble">{% if done %}{% if label == 'Rejected' %}{% icon 'x' 'icon-sm' %}{% else %}{% icon 'check' 'icon-sm' %}{% endif %}{% else %}{{ forloop.counter }}{% endif %}</span>{{ label }}</div>{% endfor %}</div>
+</div></div>
+<div class="grid grid-main">
+  <div>
+    <div class="card"><div class="card-head"><h2>Description</h2></div><div class="card-body"><div class="description">{{ c.description }}</div></div></div>
+    {% include "partials/attachments.html" %}
+    <div class="card mt-2"><div class="card-head"><h2>Status timeline</h2></div><div class="card-body">{% include "partials/timeline.html" with hide_internal_flag=True %}</div></div>
+  </div>
+  <div class="stack">
+    <div class="card"><div class="card-head"><h3>Details</h3></div><div class="card-body">
+      <dl class="dl">
+        <dt>Complaint ID</dt><dd class="mono">{{ c.code }}</dd>
+        <dt>Department</dt><dd>{{ c.department.name }}</dd>
+        <dt>Category</dt><dd>{{ c.category }}</dd>
+        <dt>Priority</dt><dd>{{ c.priority|priority_badge }}</dd>
+        <dt>Last update</dt><dd>{{ c.updated_at|date:"d M Y, H:i" }}</dd>
+        {% if c.resolved_at %}<dt>Resolved on</dt><dd>{{ c.resolved_at|date:"d M Y, H:i" }}</dd>{% endif %}
+      </dl>
+    </div></div>
+    <div class="card"><div class="card-head"><h3>Assigned to</h3></div><div class="card-body">
+      {% if c.assigned_to %}<div class="row"><span class="avatar">{{ c.assigned_to.initials }}</span><div><div style="font-weight:600">{{ c.assigned_to.display_name }}</div><div class="small muted">{{ c.assigned_to.staff_profile.designation|default:"Staff" }} · {{ c.department.name }}</div></div></div>
+      {% else %}<p class="muted small mb-0">Not assigned yet. Your department's HOD will assign a staff member.</p>{% endif %}
+    </div></div>
+    {% if c.ai_prediction %}<div class="card ai-box"><div class="card-head"><h3>{% icon 'cpu' 'icon-sm' %} AI analysis</h3><span class="badge plain b-ai">Automatic</span></div><div class="card-body">
+      <dl class="dl"><dt>AI category</dt><dd>{{ c.ai_prediction.predicted_category }} <span class="muted small">({{ c.ai_prediction.category_confidence|pct }})</span></dd>
+      <dt>AI priority</dt><dd>{{ c.ai_prediction.predicted_priority|priority_badge }} <span class="muted small">({{ c.ai_prediction.priority_confidence|pct }})</span></dd></dl>
+      {% if c.category_overridden or c.priority_overridden %}<p class="xs muted mt-1 mb-0">The department reviewed this prediction and updated the final category/priority shown above.</p>{% endif %}
+    </div></div>{% endif %}
+  </div>
+</div>
+{% endblock %}

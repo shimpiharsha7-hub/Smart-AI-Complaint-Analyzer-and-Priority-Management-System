@@ -1,0 +1,30 @@
+# Render Blueprint: New > Blueprint > select this repository.
+services:
+  - type: web
+    name: smart-complaint-system
+    runtime: python
+    plan: free
+    buildCommand: bash build.sh
+    startCommand: gunicorn config.wsgi:application --workers 2 --timeout 120 --access-logfile -
+    healthCheckPath: /
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL          # paste the Neon connection string (postgresql://...sslmode=require)
+        sync: false
+      - key: SUPERADMIN_USERNAME
+        sync: false
+      - key: SUPERADMIN_PASSWORD
+        sync: false
+      - key: SUPERADMIN_EMAIL
+        sync: false
+      - key: ALLOWED_EMAIL_DOMAINS # only these email domains can register as students
+        value: mmpolytechnic.com
+      - key: COLLEGE_NAME
+        value: Marathwada Mitra Mandal Polytechnic, Thergaon
+      - key: SEED_DEMO             # "1" loads demo departments/accounts/complaints once; "0" for a clean system
+        value: "1"
+      - key: DEMO_PASSWORD
+        sync: false
+      - key: TIME_ZONE
+        value: Asia/Kolkata

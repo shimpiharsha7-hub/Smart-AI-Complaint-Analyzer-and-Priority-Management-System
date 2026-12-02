@@ -1,0 +1,66 @@
+{% extends "base.html" %}{% load ui %}
+{% block body %}
+<div class="app">
+  <aside class="sidebar" aria-label="Main navigation">
+    <div class="sidebar-brand">
+      <span class="brand-mark">{% icon 'zap' %}</span>
+      <div><div class="brand-name">SmartComplaint</div><div class="brand-sub">{{ system.college_short_name }} · AI Priority System</div></div>
+    </div>
+    <nav class="side-nav">
+      {% for g in nav_groups %}
+        <div class="side-group-title">{{ g.title }}</div>
+        {% for item in g.items %}<a class="side-link{% if item.active %} active{% endif %}" href="{{ item.url }}"{% if item.active %} aria-current="page"{% endif %}>{% icon item.icon %} {{ item.label }}</a>{% endfor %}
+      {% endfor %}
+      <div class="side-group-title">Account</div>
+      <a class="side-link{% if request.path == '/notifications/' %} active{% endif %}" href="{% url 'core:notifications' %}">{% icon 'bell' %} Notifications{% if unread_count %} <span class="badge plain p-high" style="margin-left:auto;height:20px">{{ unread_count }}</span>{% endif %}</a>
+      <a class="side-link{% if request.path == '/accounts/profile/' %} active{% endif %}" href="{% url 'accounts:profile' %}">{% icon 'user' %} My profile</a>
+      <a class="side-link{% if request.path == '/accounts/password/' %} active{% endif %}" href="{% url 'accounts:password_change' %}">{% icon 'lock' %} Change password</a>
+    </nav>
+    <div class="side-foot">
+      <div class="side-user"><span class="avatar">{{ user.initials }}</span>
+        <div style="min-width:0"><div class="name">{{ user.display_name }}</div><div class="role">{{ user.get_role_display }}</div></div>
+        <form method="post" action="{% url 'accounts:logout' %}" style="margin-left:auto" data-confirm="You will be signed out of SmartComplaint." data-confirm-title="Sign out?" data-confirm-button="Sign out" data-confirm-style="btn-danger">{% csrf_token %}
+          <button class="icon-btn" type="submit" title="Sign out" style="color:var(--side-ink)">{% icon 'logout' %}<span class="sr-only">Sign out</span></button></form>
+      </div>
+    </div>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <button class="icon-btn menu-btn" type="button" data-toggle-nav aria-label="Open menu">{% icon 'menu' %}</button>
+      <div class="portal">{{ portal_name }}<small>{{ system.college_name }}</small></div>
+      <div class="topbar-actions">
+        <div class="dropdown" data-dropdown>
+          <button class="icon-btn" type="button" data-dropdown-btn aria-expanded="false" aria-label="Notifications">{% icon 'bell' %}{% if unread_count %}<span class="badge-dot">{{ unread_count }}</span>{% endif %}</button>
+          <div class="dropdown-menu">
+            <div class="dropdown-head">Notifications
+              {% if unread_count %}<form method="post" action="{% url 'core:notifications_read_all' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn btn-ghost btn-sm" type="submit">Mark all read</button></form>{% endif %}
+            </div>
+            {% for n in recent_notifications %}
+              <form method="post" action="{% url 'core:notification_open' n.pk %}">{% csrf_token %}
+                <button type="submit" class="notif-item{% if not n.is_read %} unread{% endif %}">
+                  <div class="t"><span class="dot dot-{{ n.level }}"></span>{{ n.title }}</div>
+                  <div class="m">{{ n.message|truncatechars:90 }}</div><div class="m xs">{{ n.created_at|since }}</div>
+                </button></form>
+            {% empty %}<div class="empty" style="padding:1.4rem">{% icon 'bell' %}<div>You're all caught up.</div></div>{% endfor %}
+            <div class="dropdown-foot"><a href="{% url 'core:notifications' %}">View all notifications</a></div>
+          </div>
+        </div>
+        <div class="dropdown user-menu" data-dropdown>
+          <button class="icon-btn" type="button" data-dropdown-btn aria-expanded="false" aria-label="Account menu" style="width:auto;padding:0 .3rem"><span class="avatar" style="width:32px;height:32px">{{ user.initials }}</span></button>
+          <div class="dropdown-menu">
+            <div class="dropdown-head" style="display:block"><div>{{ user.display_name }}</div><div class="xs muted" style="font-weight:400">{{ user.email }}</div></div>
+            <a class="menu-link" href="{% url 'accounts:profile' %}">{% icon 'user' 'icon-sm' %} Profile</a>
+            <a class="menu-link" href="{% url 'accounts:password_change' %}">{% icon 'lock' 'icon-sm' %} Change password</a>
+            <form method="post" action="{% url 'accounts:logout' %}" data-confirm="You will be signed out of SmartComplaint." data-confirm-title="Sign out?" data-confirm-button="Sign out" data-confirm-style="btn-danger">{% csrf_token %}
+              <button class="menu-link" type="submit" style="color:var(--high)">{% icon 'logout' 'icon-sm' %} Sign out</button></form>
+          </div>
+        </div>
+      </div>
+    </header>
+    <main class="content">
+      {% include "partials/messages.html" %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% endblock %}

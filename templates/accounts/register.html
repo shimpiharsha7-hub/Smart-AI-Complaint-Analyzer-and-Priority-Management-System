@@ -1,0 +1,29 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Student registration{% endblock %}
+{% block body %}
+<div class="auth-main" style="min-height:100vh">
+  <div class="auth-card wide">
+    <a href="{% url 'core:landing' %}" class="row" style="gap:.6rem;text-decoration:none;margin-bottom:1.2rem"><span class="brand-mark">{% icon 'zap' %}</span><span style="font-weight:700;color:var(--ink)">SmartComplaint</span></a>
+    <h1>Create your student account</h1>
+    <p class="muted">Use your official college email address. Staff and HOD accounts are created by the administration.</p>
+    {% include "partials/messages.html" %}
+    <div class="card"><div class="card-body">
+      <form method="post" novalidate>{% csrf_token %}
+        {% include "partials/form_errors.html" %}
+        <div class="form-grid">
+          <div class="full">{% include "partials/field.html" with field=form.full_name %}</div>
+          {% include "partials/field.html" with field=form.username %}
+          {% include "partials/field.html" with field=form.phone %}
+          <div class="full">{% include "partials/field.html" with field=form.email %}</div>
+          {% include "partials/field.html" with field=form.enrollment_no %}
+          {% include "partials/field.html" with field=form.department %}
+          {% include "partials/field.html" with field=form.password1 %}
+          {% include "partials/field.html" with field=form.password2 %}
+        </div>
+        <button class="btn btn-primary btn-block btn-lg" type="submit">{% icon 'user-plus' 'icon-sm' %} Register</button>
+      </form>
+    </div></div>
+    <p class="small muted mt-2 center">Already registered? <a href="{% url 'login' %}?portal=student">Sign in</a></p>
+  </div>
+</div>
+{% endblock %}

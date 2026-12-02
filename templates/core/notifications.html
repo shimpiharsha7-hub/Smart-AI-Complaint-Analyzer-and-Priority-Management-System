@@ -1,0 +1,17 @@
+{% extends "layouts/app.html" %}{% load ui %}
+{% block title %}Notifications{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Notifications</h1><p>Assignments, status changes and alerts about your complaints.</p></div>
+  {% if unread_count %}<form method="post" action="{% url 'core:notifications_read_all' %}">{% csrf_token %}<button class="btn btn-secondary" type="submit">{% icon 'check' 'icon-sm' %} Mark all as read</button></form>{% endif %}
+</div>
+<div class="card">
+  {% for n in page %}
+    <form method="post" action="{% url 'core:notification_open' n.pk %}">{% csrf_token %}
+      <button type="submit" class="notif-item{% if not n.is_read %} unread{% endif %}" style="padding:1rem 1.25rem">
+        <div class="t"><span class="dot dot-{{ n.level }}"></span>{{ n.title }}{% if not n.is_read %} <span class="badge plain b-ai">New</span>{% endif %}<span class="xs muted" style="margin-left:auto;font-weight:400">{{ n.created_at|date:"d M Y, H:i" }}</span></div>
+        {% if n.message %}<div class="m" style="margin-top:.2rem">{{ n.message }}</div>{% endif %}
+      </button></form>
+  {% empty %}<div class="empty">{% icon 'bell' %}<h3>No notifications yet</h3><p>Updates about your work will appear here.</p></div>{% endfor %}
+  {% include "partials/pagination.html" %}
+</div>
+{% endblock %}

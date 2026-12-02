@@ -1,0 +1,11 @@
+{% load ui %}
+<ul class="timeline">
+{% for u in timeline %}
+  <li class="tl-{{ u.kind }}">
+    <span class="tl-icon">{% if u.kind == 'SUBMITTED' %}{% icon 'send' %}{% elif u.kind == 'AI' %}{% icon 'cpu' %}{% elif u.kind == 'ASSIGNED' %}{% icon 'user' %}{% elif u.kind == 'STATUS' %}{% icon 'refresh' %}{% elif u.kind == 'REVIEW' %}{% icon 'shield' %}{% else %}{% icon 'message' %}{% endif %}</span>
+    <div class="tl-head">{{ u.get_kind_display }}{% if u.new_status and u.kind == 'STATUS' %} · {{ u.new_status|status_badge }}{% endif %}{% if not u.visible_to_student and not hide_internal_flag %} <span class="badge plain b-neutral">Internal</span>{% endif %}</div>
+    <div class="tl-meta">{{ u.created_at|date:"d M Y, H:i" }}{% if u.author %} · {{ u.author.display_name }}{% if u.author.role != 'STUDENT' %} ({{ u.author.get_role_display }}){% endif %}{% elif u.kind == 'AI' %} · AI engine{% endif %}</div>
+    {% if u.message %}<div class="tl-msg">{{ u.message }}</div>{% endif %}
+  </li>
+{% empty %}<li class="muted">No activity yet.</li>{% endfor %}
+</ul>

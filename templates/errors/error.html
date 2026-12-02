@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}{{ title }}{% endblock %}
+{% block body %}
+<div class="error-page"><div>
+  <div class="error-code">{{ code }}</div>
+  <h1 class="mt-2">{{ title }}</h1>
+  <p class="muted">{{ text }}</p>
+  <div class="row" style="justify-content:center"><a class="btn btn-secondary" href="javascript:history.back()">{% icon 'arrow-left' 'icon-sm' %} Go back</a><a class="btn btn-primary" href="{% if user.is_authenticated %}{% url 'core:home_redirect' %}{% else %}{% url 'core:landing' %}{% endif %}">{% icon 'home' 'icon-sm' %} Home</a></div>
+</div></div>
+{% endblock %}

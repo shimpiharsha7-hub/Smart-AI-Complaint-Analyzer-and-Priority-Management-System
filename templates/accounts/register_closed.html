@@ -1,0 +1,3 @@
+{% extends "layouts/public.html" %}{% load ui %}
+{% block title %}Registration closed{% endblock %}
+{% block public_content %}<div class="error-page"><div><span class="stat-icon tone-amber" style="margin:0 auto 1rem">{% icon 'lock' %}</span><h1>Student registration is currently closed</h1><p class="muted">Please contact the college administration{% if system.support_email %} at {{ system.support_email }}{% endif %}.</p><a class="btn btn-primary" href="{% url 'login' %}">Sign in</a></div></div>{% endblock %}

@@ -1,0 +1,20 @@
+{% load ui %}
+<div class="table-wrap"><table class="table">
+  <thead><tr><th>Complaint</th><th>Category</th><th>Priority</th><th>Status</th>{% if show_dept %}<th>Department</th>{% endif %}{% if show_staff %}<th>Assigned to</th>{% endif %}{% if show_student %}<th>Student</th>{% endif %}<th>Submitted</th></tr></thead>
+  <tbody>
+  {% for c in rows %}
+    <tr class="{% if c.priority == 'HIGH' and c.is_open %}row-urgent{% endif %}">
+      <td class="title-cell"><a href="{% url ns|add:':detail' c.code %}">{{ c.title|truncatechars:60 }}</a><div class="code">{{ c.code }}</div></td>
+      <td><span class="small">{{ c.category }}</span>{% if show_ai and not c.reviewed_at %} <span class="badge plain b-ai" title="AI prediction not yet reviewed">AI</span>{% endif %}</td>
+      <td>{{ c.priority|priority_badge }}</td>
+      <td>{{ c.status|status_badge }}</td>
+      {% if show_dept %}<td class="small">{{ c.department.code }}</td>{% endif %}
+      {% if show_staff %}<td class="small">{{ c.assigned_to.display_name|default:"—" }}</td>{% endif %}
+      {% if show_student %}<td class="small">{{ c.student.display_name }}</td>{% endif %}
+      <td class="small nowrap">{{ c.created_at|date:"d M Y" }}<div class="xs muted">{{ c.created_at|since }}</div></td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="9"><div class="empty">{% icon 'inbox' %}<h3>{{ empty_title|default:"No complaints found" }}</h3><p>{{ empty_text|default:"Try changing the filters." }}</p></div></td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>

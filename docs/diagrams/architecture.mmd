@@ -1,0 +1,27 @@
+flowchart LR
+  subgraph Users["Users (browser, desktop or mobile)"]
+    S[Student]:::u
+    T[Staff]:::u
+    A[Admin / HOD]:::u
+    SA[Super Admin]:::u
+  end
+  subgraph Render["Render web service (free tier)"]
+    G[Gunicorn WSGI server] --> D[Django 6 application]
+    W[WhiteNoise static files] --- D
+    D --> MW[Security middleware<br/>CSRF · sessions · RBAC · lock-out]
+    MW --> V[Role portals<br/>student · staff · manage · system]
+    V --> SV[Service layer<br/>complaints/services.py]
+    SV --> AI[AI engine<br/>ai_engine/predictor.py]
+    AI --> M[(Saved models<br/>joblib)]
+    SV --> N[Notifications + email]
+    SV --> AU[Audit log]
+    V --> R[Reports<br/>ReportLab PDF · openpyxl Excel]
+  end
+  subgraph Neon["Neon serverless PostgreSQL"]
+    DB[(Users · Profiles · Departments<br/>Complaints · AI predictions · Attachments<br/>Assignments · Updates · Notifications · Audit logs)]
+  end
+  Users -- HTTPS --> G
+  SV --> DB
+  V --> DB
+  N -. SMTP if configured .-> E[(Email server)]
+  classDef u fill:#ccfbf1,stroke:#0f766e,color:#0f172a

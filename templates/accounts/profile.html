@@ -1,0 +1,33 @@
+{% extends "layouts/app.html" %}{% load ui %}
+{% block title %}My profile{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>My profile</h1><p>Update your contact details. Username, email and role are managed by the administration.</p></div></div>
+<div class="grid grid-main">
+  <div class="card"><div class="card-head"><h2>Personal information</h2></div><div class="card-body">
+    <form method="post" novalidate>{% csrf_token %}
+      {% include "partials/form_errors.html" %}
+      <div class="form-grid">
+        <div class="field"><label>Username</label><input class="input" value="{{ user.username }}" disabled><div class="help">{% icon 'lock' 'icon-sm' %} Protected</div></div>
+        <div class="field"><label>Email</label><input class="input" value="{{ user.email }}" disabled><div class="help">{% icon 'lock' 'icon-sm' %} Protected</div></div>
+        {% include "partials/field.html" with field=form.full_name %}
+        {% include "partials/field.html" with field=form.phone %}
+        {% if extra %}{% include "partials/field.html" with field=extra.department %}{% include "partials/field.html" with field=extra.year_of_study %}{% endif %}
+      </div>
+      <button class="btn btn-primary" type="submit">{% icon 'check' 'icon-sm' %} Save changes</button>
+    </form>
+  </div></div>
+  <div class="card"><div class="card-body center">
+    <span class="avatar avatar-lg" style="margin:0 auto .8rem">{{ user.initials }}</span>
+    <h2 class="mb-0">{{ user.display_name }}</h2>
+    <div class="muted small">{{ user.get_role_display }}</div>
+    <dl class="dl mt-2" style="text-align:left">
+      {% if user.student_profile %}<dt>Enrollment no.</dt><dd>{{ user.student_profile.enrollment_no|default:"—" }}</dd>{% endif %}
+      {% if user.staff_profile %}<dt>Employee ID</dt><dd>{{ user.staff_profile.employee_id }}</dd><dt>Department</dt><dd>{{ user.staff_profile.department.name }}</dd><dt>Designation</dt><dd>{{ user.staff_profile.designation|default:"—" }}</dd>{% endif %}
+      {% if user.admin_profile %}<dt>Employee ID</dt><dd>{{ user.admin_profile.employee_id }}</dd><dt>Departments</dt><dd>{% for d in user.admin_profile.departments.all %}<span class="chip">{{ d.name }}</span>{% endfor %}</dd>{% endif %}
+      <dt>Member since</dt><dd>{{ user.date_joined|date:"d M Y" }}</dd>
+      <dt>Last sign-in</dt><dd>{{ user.last_login|date:"d M Y, H:i"|default:"—" }}</dd>
+    </dl>
+    <a class="btn btn-secondary btn-block mt-2" href="{% url 'accounts:password_change' %}">{% icon 'key' 'icon-sm' %} Change password</a>
+  </div></div>
+</div>
+{% endblock %}

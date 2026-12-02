@@ -1,0 +1,26 @@
+flowchart TB
+  ST([Student]) -- "1 complaint text + department + file" --> P1[1.0 Validate & store complaint]
+  P1 -- "title + description" --> P2[2.0 AI analysis<br/>preprocess → TF-IDF → classifiers]
+  P2 -- "category, priority, confidences, key terms" --> P1
+  P1 --> D1[(D1 Complaints · AI predictions · Attachments)]
+  P1 -- "new complaint alert" --> P5[5.0 Notify]
+  AD([Admin / HOD]) -- "review / override, assign staff" --> P3[3.0 Review & assign]
+  D1 --> P3
+  P3 --> D1
+  P3 --> D2[(D2 Assignments · Timeline)]
+  P3 -- "assignment" --> P5
+  SF([Staff]) -- "status + remarks" --> P4[4.0 Work on complaint]
+  D1 --> P4
+  P4 --> D2
+  P4 -- "status change" --> P5
+  P5 --> D3[(D3 Notifications)]
+  P5 -. email .-> ST & SF & AD
+  D1 & D2 --> P6[6.0 Reports & analytics]
+  P6 -- "PDF / Excel, charts" --> AD
+  SA([Super Admin]) -- "users, departments, domains, settings, retrain" --> P7[7.0 System administration]
+  P7 --> D4[(D4 Users · Departments · Settings)]
+  D1 -- "admin-reviewed labels" --> P8[8.0 Model retraining]
+  P7 --> P8
+  P8 --> D5[(D5 Model files + metrics)]
+  D5 --> P2
+  P1 & P3 & P4 & P7 --> D6[(D6 Audit log)]
