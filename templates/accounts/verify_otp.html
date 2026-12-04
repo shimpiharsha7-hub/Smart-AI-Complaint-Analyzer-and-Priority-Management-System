@@ -1,0 +1,54 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Verify login{% endblock %}
+{% block body %}
+<div class="auth-wrap">
+  <aside class="auth-side">
+    <a href="{% url 'core:landing' %}" class="row" style="gap:.6rem;text-decoration:none"><span class="brand-mark">{% icon 'zap' %}</span><span class="brand-name" style="color:#fff">SmartComplaint</span></a>
+    <h2>{{ system.college_name }}</h2>
+    <p style="color:#a9c6c2">AI Smart Complaint Analyzer &amp; Priority System</p>
+    <ul>
+      <li>{% icon 'shield' %} Two-step verification keeps your account safe</li>
+      <li>{% icon 'mail' %} The code is sent only to your registered email</li>
+      <li>{% icon 'clock' %} Each code works once and expires in {{ ttl_minutes }} minutes</li>
+    </ul>
+  </aside>
+  <main class="auth-main">
+    <div class="auth-card">
+      <h1 class="mt-2">Check your email</h1>
+      <p class="muted">We sent a 6-digit verification code to <b>{{ masked_email }}</b>. Enter it below to finish signing in.</p>
+      {% include "partials/messages.html" %}
+      <div class="card"><div class="card-body">
+        <form method="post" novalidate>{% csrf_token %}
+          <input type="hidden" name="action" value="verify">
+          <div class="field"><label for="id_code">Verification code</label>
+            <input class="input otp-input" id="id_code" name="code" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" placeholder="••••••" required autofocus></div>
+          <button class="btn btn-primary btn-block btn-lg" type="submit">{% icon 'check-circle' 'icon-sm' %} Verify &amp; sign in</button>
+          <p class="xs muted mt-2 center">Code valid for {{ ttl_minutes }} minutes · {{ attempts_left }} attempt{{ attempts_left|pluralize }} left</p>
+        </form>
+      </div></div>
+      <div class="row-between mt-2">
+        <form method="post">{% csrf_token %}<input type="hidden" name="action" value="resend">
+          <button class="btn btn-ghost btn-sm" type="submit" id="resend-btn" data-wait="{{ resend_wait }}"{% if resend_wait %} disabled{% endif %}>{% icon 'refresh' 'icon-sm' %} <span>Resend code{% if resend_wait %} ({{ resend_wait }}s){% endif %}</span></button></form>
+        <form method="post">{% csrf_token %}<input type="hidden" name="action" value="cancel">
+          <button class="btn btn-ghost btn-sm" type="submit">{% icon 'arrow-left' 'icon-sm' %} Use a different account</button></form>
+      </div>
+      <p class="small muted mt-2 center">Didn't get it? Check your spam folder, or wait a minute and resend.</p>
+    </div>
+  </main>
+</div>
+<script>
+(function () {
+  var code = document.getElementById("id_code");
+  if (code) code.addEventListener("input", function () { code.value = code.value.replace(/\D/g, "").slice(0, 6); });
+  var btn = document.getElementById("resend-btn");
+  if (!btn) return;
+  var left = parseInt(btn.getAttribute("data-wait"), 10) || 0, label = btn.querySelector("span");
+  if (left <= 0) return;
+  var t = setInterval(function () {
+    left -= 1;
+    if (left <= 0) { clearInterval(t); btn.disabled = false; label.textContent = "Resend code"; }
+    else { label.textContent = "Resend code (" + left + "s)"; }
+  }, 1000);
+})();
+</script>
+{% endblock %}

@@ -461,6 +461,83 @@ class SuperAdminTests(Fixture):
         self.assertContains(r, "hello world")
 
 
+class DeleteTests(Fixture):
+    def test_delete_student_removes_their_complaints(self):
+        self.submit()
+        self.client.force_login(self.sup)
+        r = self.client.post(reverse("superadmin:student_delete", args=[self.s1.pk]))
+        self.assertRedirects(r, reverse("superadmin:students"), fetch_redirect_response=False)
+        self.assertFalse(User.objects.filter(pk=self.s1.pk).exists())
+        self.assertFalse(Complaint.objects.exists())
+        self.assertTrue(AuditLog.objects.filter(action="STUDENT_DELETED").exists())
+
+    def test_delete_staff_returns_open_complaints_to_pending(self):
+        self.submit()
+        c = Complaint.objects.get()
+        self.client.force_login(self.admin_ce)
+        self.client.post(reverse("admin:detail", args=[c.code]), {"action": "assign", "assign-staff": self.staff_ce.pk})
+        self.client.force_login(self.sup)
+        self.client.post(reverse("superadmin:staff_delete", args=[self.staff_ce.pk]))
+        self.assertFalse(User.objects.filter(pk=self.staff_ce.pk).exists())
+        c.refresh_from_db()
+        self.assertEqual((c.status, c.assigned_to), (Status.PENDING, None))
+
+    def test_delete_hod(self):
+        self.client.force_login(self.sup)
+        self.client.post(reverse("superadmin:admin_delete", args=[self.admin_me.pk]))
+        self.assertFalse(User.objects.filter(pk=self.admin_me.pk).exists())
+        self.assertTrue(Department.objects.filter(pk=self.me.pk).exists())
+
+    def test_delete_department_only_when_empty(self):
+        self.client.force_login(self.sup)
+        self.client.post(reverse("superadmin:department_delete", args=[self.me.pk]))  # has staff
+        self.assertTrue(Department.objects.filter(pk=self.me.pk).exists())
+        empty = Department.objects.create(code="CIV", name="Civil")
+        self.client.post(reverse("superadmin:department_delete", args=[empty.pk]))
+        self.assertFalse(Department.objects.filter(pk=empty.pk).exists())
+
+    def test_delete_requires_post_and_superadmin(self):
+        self.client.force_login(self.sup)
+        self.assertEqual(self.client.get(reverse("superadmin:student_delete", args=[self.s1.pk])).status_code, 405)
+        self.client.force_login(self.admin_ce)
+        self.client.post(reverse("superadmin:student_delete", args=[self.s1.pk]))
+        self.assertTrue(User.objects.filter(pk=self.s1.pk).exists())
+
+
+@override_settings(LOGIN_OTP_ENABLED=True, EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
+class OTPLoginTests(Fixture):
+    def _login(self, username="stud1", portal="student"):
+        return self.client.post(reverse("login"), {"username": username, "password": PW, "portal": portal})
+
+    def _code(self):
+        import re
+        return re.search(r"\b(\d{6})\b", mail.outbox[-1].body).group(1)
+
+    def test_password_then_code_logs_in(self):
+        r = self._login()
+        self.assertRedirects(r, reverse("accounts:verify_otp"))
+        self.assertNotIn("_auth_user_id", self.client.session)
+        self.assertEqual(mail.outbox[-1].to, ["stud1@college.edu"])
+        r = self.client.post(reverse("accounts:verify_otp"), {"code": self._code()})
+        self.assertRedirects(r, reverse("student:dashboard"))
+        self.assertEqual(int(self.client.session["_auth_user_id"]), self.s1.pk)
+
+    def test_wrong_code_three_times_locks(self):
+        self._login("staffce", "staff")
+        for _ in range(3):
+            self.client.post(reverse("accounts:verify_otp"), {"code": "000000"})
+        self.assertNotIn("_auth_user_id", self.client.session)
+        r = self.client.get(reverse("accounts:verify_otp"))
+        self.assertRedirects(r, reverse("login"), fetch_redirect_response=False)
+
+    def test_hod_needs_otp_superadmin_does_not(self):
+        self.assertRedirects(self._login("admince", "admin"), reverse("accounts:verify_otp"))
+        self.client.logout()
+        cache.clear()
+        r = self._login("root", "superadmin")
+        self.assertRedirects(r, reverse("superadmin:dashboard"), fetch_redirect_response=False)
+
+
 # ------------------------------------------------------------------ ML engine
 class AIEngineTests(TestCase):
     def test_predictions_are_valid_and_probabilistic(self):

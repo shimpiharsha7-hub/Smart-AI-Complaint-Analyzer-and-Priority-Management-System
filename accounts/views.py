@@ -12,6 +12,7 @@ from django.views.decorators.http import require_POST
 from core.models import SystemSetting
 from core.services import audit, client_ip
 
+from . import otp
 from .forms import LoginForm, ProfileForm, StudentExtraForm, StudentRegistrationForm, StyledPasswordChangeForm
 from .models import StudentProfile, User
 
@@ -31,6 +32,14 @@ def home_url_for(user):
 
 def _lock_key(request, username):
     return f"login-fail:{(username or '').lower()}:{client_ip(request)}"
+
+
+def _complete_login(request, user, nxt=""):
+    login(request, user)
+    audit(request, "LOGIN", f"{user.username} signed in", target=user)
+    if nxt and url_has_allowed_host_and_scheme(nxt, {request.get_host()}, request.is_secure()):
+        return redirect(nxt)
+    return redirect(home_url_for(user))
 
 
 def login_view(request):
@@ -66,15 +75,73 @@ def login_view(request):
                                         f"Please use the {User.Role(user.role).label} login.")
             else:
                 cache.delete(key)
-                login(request, user)
-                audit(request, "LOGIN", f"{user.username} signed in", target=user)
-                nxt = request.GET.get("next") or request.POST.get("next")
-                if nxt and url_has_allowed_host_and_scheme(nxt, {request.get_host()}, request.is_secure()):
-                    return redirect(nxt)
-                return redirect(home_url_for(user))
+                nxt = request.GET.get("next") or request.POST.get("next") or ""
+                if otp.required_for(user):
+                    # Password is correct; finish the login only after the emailed code is entered.
+                    if otp.issue(request, user, portal, nxt):
+                        audit(request, "OTP_SENT", f"Login code emailed to {user.username}", target=user, actor=user)
+                        return redirect("accounts:verify_otp")
+                    messages.error(request, "We could not send the verification code to your email right now. "
+                                            "Please try again in a few minutes or contact the administrator.")
+                else:
+                    return _complete_login(request, user, nxt)
     return render(request, "accounts/login.html", {
         "form": form, "portal": portal, "portal_title": title, "portal_subtitle": subtitle,
         "portals": PORTALS, "next": request.GET.get("next", ""),
+    })
+
+
+def verify_otp_view(request):
+    if request.user.is_authenticated:
+        return redirect(home_url_for(request.user))
+    data = otp.pending(request)
+    if not data:
+        messages.info(request, "Please sign in first.")
+        return redirect("login")
+    user = User.objects.filter(pk=data["uid"], is_active=True).first()
+    portal = data.get("portal", "student")
+    login_url = f"{reverse('login')}?portal={portal}"
+    if user is None:
+        otp.clear(request)
+        messages.error(request, "This account is no longer available.")
+        return redirect(login_url)
+
+    if request.method == "POST":
+        action = request.POST.get("action", "verify")
+        if action == "cancel":
+            otp.clear(request)
+            return redirect(login_url)
+        if action == "resend":
+            wait = otp.seconds_until_resend(request)
+            if wait:
+                messages.warning(request, f"Please wait {wait} seconds before requesting a new code.")
+            elif otp.issue(request, user, portal, data.get("next", "")):
+                audit(request, "OTP_SENT", f"Login code re-sent to {user.username}", target=user, actor=user)
+                messages.success(request, "A new code has been sent to your email.")
+            else:
+                messages.error(request, "We could not send a new code right now. Please try again shortly.")
+            return redirect("accounts:verify_otp")
+
+        result = otp.check(user.pk, request.POST.get("code", ""))
+        if result == "ok":
+            request.session.pop(otp.SESSION_KEY, None)
+            user.backend = data.get("backend") or "django.contrib.auth.backends.ModelBackend"
+            return _complete_login(request, user, data.get("next", ""))
+        audit(request, "OTP_FAILED", f"Wrong or expired login code for {user.username} ({result})",
+              target=user, actor=user)
+        if result == "wrong":
+            left = otp.attempts_left(user.pk)
+            messages.error(request, f"Incorrect code. {left} attempt{'s' if left != 1 else ''} left.")
+            return redirect("accounts:verify_otp")
+        otp.clear(request)
+        messages.error(request, "Too many incorrect codes. Please sign in again." if result == "locked"
+                       else "Your code has expired. Please sign in again to get a new one.")
+        return redirect(login_url)
+
+    return render(request, "accounts/verify_otp.html", {
+        "masked_email": otp.mask_email(user.email), "portal": portal,
+        "ttl_minutes": max(otp.ttl() // 60, 1), "resend_wait": otp.seconds_until_resend(request),
+        "attempts_left": otp.attempts_left(user.pk),
     })
 
 

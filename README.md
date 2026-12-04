@@ -157,6 +157,23 @@ See [`docs/TESTING_REPORT.md`](docs/TESTING_REPORT.md).
   restore with `loaddata`.
 * Code and model training are reproducible from Git; models are rebuilt on every deploy.
 
+### Login OTP (two-step verification)
+Students, Staff and HODs get a 6-digit code by email after entering the correct password. The code
+expires in 5 minutes, allows 3 tries and can be re-sent after 60 seconds. The Super Admin signs in
+with password only so the system can always be administered.
+
+OTP turns on automatically when SMTP is configured. On Render add these environment variables
+(Gmail: turn on 2-Step Verification, then create an App Password at myaccount.google.com/apppasswords):
+
+```
+EMAIL_HOST=smtp.gmail.com
+EMAIL_PORT=587
+EMAIL_HOST_USER=yourcollegeaccount@gmail.com
+EMAIL_HOST_PASSWORD=<16-character app password>
+DEFAULT_FROM_EMAIL=SmartComplaint <yourcollegeaccount@gmail.com>
+```
+Set `LOGIN_OTP_ENABLED=0` to switch OTP off without removing email.
+
 ## Security summary
 
 Role-based access on every view plus server-side data scoping · PBKDF2 password hashing + validators ·

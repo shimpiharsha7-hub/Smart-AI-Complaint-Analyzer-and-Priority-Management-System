@@ -7,12 +7,13 @@ from django.db import transaction
 from django.db.models import Count, Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from accounts.decorators import superadmin_required
 from accounts.models import AdminProfile, StaffProfile, User
 from ai_engine import predictor, training
-from complaints.models import Complaint, Status
+from complaints.models import Complaint, ComplaintAssignment, ComplaintUpdate, Status
 from complaints.views_admin import _month_series, ai_context
 from complaints.views_common import chart_json, query_string_without_page, status_counts
 from core.models import AllowedEmailDomain, AuditLog, Department, SystemSetting
@@ -95,6 +96,28 @@ def department_toggle(request, pk):
     d.save(update_fields=["is_active", "updated_at"])
     audit(request, "DEPARTMENT_TOGGLED", f"Department {d.code} {'activated' if d.is_active else 'deactivated'}", target=d)
     messages.success(request, f"{d.name} is now {'active' if d.is_active else 'inactive'}.")
+    return redirect("superadmin:departments")
+
+
+@superadmin_required
+@require_POST
+def department_delete(request, pk):
+    d = get_object_or_404(Department, pk=pk)
+    n_complaints = d.complaints.count()
+    n_staff = d.staff_members.count()
+    if n_complaints or n_staff:
+        parts = []
+        if n_staff:
+            parts.append(f"{n_staff} staff member(s)")
+        if n_complaints:
+            parts.append(f"{n_complaints} complaint(s)")
+        messages.error(request, f"{d.name} cannot be deleted because it still has {' and '.join(parts)}. "
+                                f"Move or delete them first, or deactivate the department instead.")
+        return redirect("superadmin:departments")
+    name, code = d.name, d.code
+    audit(request, "DEPARTMENT_DELETED", f"Department {code} ({name}) deleted", target=d)
+    d.delete()  # students are unlinked (SET_NULL) and HOD links are removed automatically
+    messages.success(request, f"Department {name} deleted.")
     return redirect("superadmin:departments")
 
 
@@ -210,6 +233,37 @@ def _account_reset(request, kind, pk):
     return redirect(cfg["list"])
 
 
+def _account_delete(request, kind, pk):
+    cfg = ACCOUNT_KINDS[kind]
+    user = get_object_or_404(User, pk=pk, role=cfg["role"])
+    username, name = user.username, user.display_name
+    with transaction.atomic():
+        reopened = 0
+        if kind == "staff":
+            # Complaints still being worked on go back to the HOD's queue so they can be reassigned.
+            open_qs = Complaint.objects.filter(assigned_to=user, status__in=[Status.ASSIGNED, Status.IN_PROGRESS])
+            for c in open_qs:
+                old = c.status
+                c.status = Status.PENDING
+                c.assigned_to = None
+                c.save(update_fields=["status", "assigned_to", "updated_at"])
+                ComplaintUpdate.objects.create(
+                    complaint=c, author=request.user, kind=ComplaintUpdate.Kind.STATUS, old_status=old,
+                    new_status=Status.PENDING, visible_to_student=False,
+                    message=f"Assigned staff member {name} was removed from the system. Awaiting reassignment.")
+                reopened += 1
+            # Assignment history rows reference the staff account and would block deletion.
+            ComplaintAssignment.objects.filter(staff=user).delete()
+        audit(request, f"{kind.upper()}_DELETED", f"{cfg['label']} account {username} ({name}) deleted",
+              target=user, details={"reopened_complaints": reopened})
+        user.delete()
+    msg = f"{cfg['label']} account {username} deleted."
+    if reopened:
+        msg += f" {reopened} open complaint(s) were returned to Pending for the HOD to reassign."
+    messages.success(request, msg)
+    return redirect(cfg["list"])
+
+
 staff_list = superadmin_required(lambda r: _account_list(r, "staff"))
 admin_list = superadmin_required(lambda r: _account_list(r, "admin"))
 staff_add = superadmin_required(lambda r: _account_form(r, "staff"))
@@ -220,6 +274,8 @@ staff_toggle = superadmin_required(require_POST(lambda r, pk: _account_toggle(r,
 admin_toggle = superadmin_required(require_POST(lambda r, pk: _account_toggle(r, "admin", pk)))
 staff_reset = superadmin_required(require_POST(lambda r, pk: _account_reset(r, "staff", pk)))
 admin_reset = superadmin_required(require_POST(lambda r, pk: _account_reset(r, "admin", pk)))
+staff_delete = superadmin_required(require_POST(lambda r, pk: _account_delete(r, "staff", pk)))
+admin_delete = superadmin_required(require_POST(lambda r, pk: _account_delete(r, "admin", pk)))
 
 
 # ---------------------------------------------------------------- students
@@ -249,6 +305,26 @@ def student_toggle(request, pk):
           target=user)
     messages.success(request, f"{user.display_name} is now {'active' if user.is_active else 'deactivated'}.")
     return redirect(request.POST.get("next") or "superadmin:students")
+
+
+@superadmin_required
+@require_POST
+def student_delete(request, pk):
+    user = get_object_or_404(User, pk=pk, role=User.Role.STUDENT)
+    username, name = user.username, user.display_name
+    with transaction.atomic():
+        n = user.complaints.count()
+        audit(request, "STUDENT_DELETED", f"Student {username} ({name}) deleted with {n} complaint(s)",
+              target=user, details={"complaints_deleted": n})
+        # Complaint.student is PROTECT, so the student's complaints (and their timeline,
+        # attachments and AI predictions, which cascade) are removed first.
+        user.complaints.all().delete()
+        user.delete()
+    messages.success(request, f"Student {name} deleted" + (f" along with {n} complaint(s)." if n else "."))
+    nxt = request.POST.get("next")
+    if nxt and url_has_allowed_host_and_scheme(nxt, {request.get_host()}, request.is_secure()):
+        return redirect(nxt)
+    return redirect("superadmin:students")
 
 
 # ---------------------------------------------------------------- settings

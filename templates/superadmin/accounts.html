@@ -20,11 +20,12 @@
     <td class="small">{{ u.email }}<div class="xs muted">{{ u.phone }}</div></td>
     {% if kind == 'staff' %}<td class="right">{{ u.open }}</td>{% endif %}
     <td>{% if u.is_active %}<span class="badge b-on">Active</span>{% else %}<span class="badge b-off">Inactive</span>{% endif %}</td>
-    <td class="right nowrap">
+    <td class="right"><div class="actions-cell">
       <a class="btn btn-secondary btn-sm" href="{% if kind == 'staff' %}{% url 'superadmin:staff_edit' u.pk %}{% else %}{% url 'superadmin:admin_edit' u.pk %}{% endif %}">{% icon 'edit' 'icon-sm' %} Edit</a>
       <form method="post" style="display:inline" action="{% if kind == 'staff' %}{% url 'superadmin:staff_reset' u.pk %}{% else %}{% url 'superadmin:admin_reset' u.pk %}{% endif %}" data-confirm="A new temporary password will be generated for {{ u.display_name }}. Their current password stops working immediately." data-confirm-title="Reset credentials?" data-confirm-button="Reset password" data-confirm-style="btn-danger">{% csrf_token %}<button class="btn btn-ghost btn-sm" type="submit" title="Reset password">{% icon 'key' 'icon-sm' %}</button></form>
       <form method="post" style="display:inline" action="{% if kind == 'staff' %}{% url 'superadmin:staff_toggle' u.pk %}{% else %}{% url 'superadmin:admin_toggle' u.pk %}{% endif %}" data-confirm="{% if u.is_active %}{{ u.display_name }} will be signed out and unable to log in.{% else %}{{ u.display_name }} will be able to log in again.{% endif %}" data-confirm-title="{% if u.is_active %}Deactivate{% else %}Activate{% endif %} account?" data-confirm-button="{% if u.is_active %}Deactivate{% else %}Activate{% endif %}" data-confirm-style="{% if u.is_active %}btn-danger{% else %}btn-primary{% endif %}">{% csrf_token %}<button class="btn btn-ghost btn-sm" type="submit" title="{% if u.is_active %}Deactivate{% else %}Activate{% endif %}">{% icon 'power' 'icon-sm' %}</button></form>
-    </td>
+      <form method="post" action="{% if kind == 'staff' %}{% url 'superadmin:staff_delete' u.pk %}{% else %}{% url 'superadmin:admin_delete' u.pk %}{% endif %}" data-confirm="{{ u.display_name }}'s {{ cfg.label }} account will be permanently deleted.{% if kind == 'staff' and u.open %} Their {{ u.open }} open complaint(s) will go back to Pending so the HOD can reassign them.{% endif %} This cannot be undone." data-confirm-title="Delete {{ cfg.label }} account?" data-confirm-button="Delete" data-confirm-style="btn-danger">{% csrf_token %}<button class="btn btn-ghost btn-sm text-danger" type="submit" title="Delete {{ cfg.label }}">{% icon 'trash' 'icon-sm' %}<span class="sr-only">Delete</span></button></form>
+    </div></td>
   </tr>{% empty %}<tr><td colspan="7"><div class="empty">{% icon 'users' %}<h3>No {{ cfg.label|lower }} accounts found</h3><p>Create one with the button above.</p></div></td></tr>{% endfor %}</tbody>
 </table></div>{% include "partials/pagination.html" %}</div>
 {% endblock %}
