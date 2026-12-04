@@ -213,3 +213,5 @@ LOGIN_OTP_ROLES = ("STUDENT", "STAFF", "ADMIN")
 LOGIN_OTP_TTL_SECONDS = 5 * 60
 LOGIN_OTP_MAX_ATTEMPTS = 3
 LOGIN_OTP_RESEND_SECONDS = 60
+# Students must also verify their college email with an OTP before their account is created.
+REGISTRATION_OTP_ENABLED = env_bool("REGISTRATION_OTP_ENABLED", True)

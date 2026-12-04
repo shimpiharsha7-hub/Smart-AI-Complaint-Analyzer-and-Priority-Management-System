@@ -26,6 +26,7 @@ def png_bytes():
     return buf.getvalue()
 
 
+@override_settings(LOGIN_OTP_ENABLED=False)  # OTP has its own tests below
 class Fixture(TestCase):
     @classmethod
     def setUpTestData(cls):
@@ -529,6 +530,19 @@ class OTPLoginTests(Fixture):
         self.assertNotIn("_auth_user_id", self.client.session)
         r = self.client.get(reverse("accounts:verify_otp"))
         self.assertRedirects(r, reverse("login"), fetch_redirect_response=False)
+
+    def test_registration_requires_email_code(self):
+        data = {"full_name": "New Student", "username": "newstud", "email": "newstud@college.edu",
+                "phone": "9876543210", "password1": PW, "password2": PW}
+        r = self.client.post(reverse("accounts:register"), data)
+        self.assertRedirects(r, reverse("accounts:register_verify"))
+        self.assertFalse(User.objects.filter(username="newstud").exists())  # not created yet
+        self.assertEqual(mail.outbox[-1].to, ["newstud@college.edu"])
+        r = self.client.post(reverse("accounts:register_verify"), {"code": self._code()})
+        self.assertRedirects(r, reverse("login") + "?portal=student", fetch_redirect_response=False)
+        u = User.objects.get(username="newstud")
+        self.assertTrue(u.check_password(PW))
+        self.assertEqual(u.role, "STUDENT")
 
     def test_hod_needs_otp_superadmin_does_not(self):
         self.assertRedirects(self._login("admince", "admin"), reverse("accounts:verify_otp"))
