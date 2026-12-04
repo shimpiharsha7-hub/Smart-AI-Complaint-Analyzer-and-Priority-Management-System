@@ -142,10 +142,14 @@ a.card:hover { text-decoration: none; border-color: var(--line-2); box-shadow: v
 .pw-toggle:hover { color: var(--ink); background: var(--surface-2); }
 .checkbox { width: 17px; height: 17px; accent-color: var(--brand); vertical-align: -3px; margin-right: .4rem; }
 .check-field label { display: inline-flex; align-items: center; font-weight: 500; }
-.check-list { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: .4rem; }
-.check-list label { font-weight: 500; display: flex; gap: .45rem; align-items: center; padding: .5rem .7rem; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; margin: 0; }
-.check-list input { accent-color: var(--brand); }
-.check-list div { display: contents; }
+/* Multi-checkbox list (e.g. HOD departments). Django puts the class on the wrapper AND on each
+   checkbox, so the grid styles are limited to the wrapper and the checkboxes are reset. */
+div.check-list, ul.check-list { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: .5rem; }
+div.check-list > div { display: block; min-width: 0; }
+.check-list label { font-weight: 500; display: flex; gap: .6rem; align-items: center; padding: .6rem .75rem; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; margin: 0; line-height: 1.3; overflow-wrap: anywhere; background: #fff; transition: border-color .15s, background .15s; }
+.check-list label:hover { border-color: var(--brand-600); background: var(--brand-50); }
+.check-list label:has(input:checked) { border-color: var(--brand-600); background: var(--brand-50); color: var(--brand-700); }
+input.check-list, .check-list input[type="checkbox"] { display: inline-block; flex: none; width: 17px; height: 17px; margin: 0; padding: 0; border: 0; grid-template-columns: none; accent-color: var(--brand); }
 .file-drop { border: 1.5px dashed var(--line-2); border-radius: 10px; padding: 1rem; text-align: center; background: var(--surface-2); color: var(--muted); cursor: pointer; position: relative; }
 .file-drop:hover, .file-drop.drag { border-color: var(--brand-600); background: var(--brand-50); }
 .file-drop input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }

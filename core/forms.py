@@ -21,5 +21,6 @@ class StyledFormMixin:
                 w.attrs.setdefault("class", "file-input")
             else:
                 w.attrs.setdefault("class", "input")
-            if field.required and not isinstance(w, forms.CheckboxInput):
+            # (a "required" attribute on each box of a multi-checkbox list would force ticking ALL of them)
+            if field.required and not isinstance(w, (forms.CheckboxInput, forms.CheckboxSelectMultiple)):
                 w.attrs.setdefault("required", "required")
