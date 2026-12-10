@@ -13,6 +13,6 @@ python manage.py bootstrap
 # scikit-learn version; admin-reviewed complaints in the DB are added as training data.
 python manage.py train_models
 
-if [ "${SEED_DEMO:-0}" = "1" ]; then
-  python manage.py seed_demo
-fi
+#if [ "${SEED_DEMO:-0}" = "1" ]; then
+#  python manage.py seed_demo
+#fi
