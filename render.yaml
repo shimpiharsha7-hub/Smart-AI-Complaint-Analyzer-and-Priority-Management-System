@@ -28,3 +28,13 @@ services:
         sync: false
       - key: TIME_ZONE
         value: Asia/Kolkata
+      # Email (turns on email OTP). Set EITHER the two GMAIL_SCRIPT_* keys (free, your own Gmail,
+      # see docs/GMAIL_SCRIPT_EMAIL.md) OR BREVO_API_KEY.
+      - key: GMAIL_SCRIPT_URL      # the Apps Script web app URL ending in /exec
+        sync: false
+      - key: GMAIL_SCRIPT_SECRET   # same secret you typed into the script
+        sync: false
+      - key: BREVO_API_KEY         # Brevo > Settings > SMTP & API > API Keys
+        sync: false
+      - key: DEFAULT_FROM_EMAIL    # e.g. SmartComplaint <your-verified-sender@gmail.com>
+        sync: false
