@@ -175,10 +175,23 @@ if not DEBUG:
     CSRF_COOKIE_SECURE = True
     SECURE_HSTS_SECONDS = int(os.environ.get("SECURE_HSTS_SECONDS", "3600"))
 
-# Email: SMTP when EMAIL_HOST is set, otherwise printed to the server log.
+# Email, in order of preference:
+#  1. BREVO_API_KEY set -> Brevo HTTPS API (works on Render's free plan, which blocks SMTP ports)
+#  2. GMAIL_SCRIPT_URL   -> your own Gmail via a Google Apps Script web app (free, works on Render free plan;
+#                           see docs/GMAIL_SCRIPT_EMAIL.md)
+#  3. EMAIL_HOST set     -> SMTP (e.g. Gmail; needs a paid Render instance or local use)
+#  4. none of these      -> emails are only printed to the server log
+BREVO_API_KEY = os.environ.get("BREVO_API_KEY", "").strip()
+GMAIL_SCRIPT_URL = os.environ.get("GMAIL_SCRIPT_URL", "").strip()
+GMAIL_SCRIPT_SECRET = os.environ.get("GMAIL_SCRIPT_SECRET", "").strip()
 EMAIL_HOST = os.environ.get("EMAIL_HOST", "")
-EMAIL_ENABLED = bool(EMAIL_HOST)
-if EMAIL_ENABLED:
+EMAIL_ENABLED = bool(BREVO_API_KEY or GMAIL_SCRIPT_URL or EMAIL_HOST)
+EMAIL_TIMEOUT = 15
+if BREVO_API_KEY:
+    EMAIL_BACKEND = "core.email_backends.BrevoEmailBackend"
+elif GMAIL_SCRIPT_URL:
+    EMAIL_BACKEND = "core.email_backends.GmailScriptEmailBackend"
+elif EMAIL_HOST:
     EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
     EMAIL_PORT = int(os.environ.get("EMAIL_PORT", "587"))
     EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
