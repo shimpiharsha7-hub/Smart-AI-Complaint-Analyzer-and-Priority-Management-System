@@ -222,7 +222,7 @@ LOGIN_LOCKOUT_SECONDS = 15 * 60
 # system can always be administered). On by default only when SMTP is configured, because
 # without email nobody would receive the code. Force it with LOGIN_OTP_ENABLED=1 / 0.
 LOGIN_OTP_ENABLED = env_bool("LOGIN_OTP_ENABLED", EMAIL_ENABLED)
-LOGIN_OTP_ROLES = ("STUDENT", "STAFF", "ADMIN")
+LOGIN_OTP_ROLES = ("STUDENT")
 LOGIN_OTP_TTL_SECONDS = 5 * 60
 LOGIN_OTP_MAX_ATTEMPTS = 3
 LOGIN_OTP_RESEND_SECONDS = 60
